@@ -16,11 +16,9 @@ extern int run_builtin(token_t *tokens, const char *rawline, int background_allo
 extern int jobs_add(pid_t pid, const char *cmdline, job_state st);
 extern volatile sig_atomic_t child_pid_foreground;
 
-// Check if a token sequence contains only a builtin command (no pipes)
 static int is_pure_builtin(token_t *tokens) {
     if (!tokens || tokens->type != TOKEN_NAME) return 0;
     
-    // Check if we have pipes - if so, it's not a pure builtin
     for (token_t *t = tokens; t && t->type != TOKEN_END && t->type != TOKEN_SEMI && t->type != TOKEN_AMP; t = t->next) {
         if (t->type == TOKEN_PIPE) return 0;
     }
@@ -43,23 +41,18 @@ static int run_external_pipeline(token_t **cmds, int ncmds, int background, cons
     for(i=0;i<ncmds;i++){
         pid_t pid = fork();
         if(pid==0){
-            // child
-            // Create new process group for first process in pipeline
             if(i==0) {
                 setpgid(0,0);
             } else {
                 setpgid(0, pids[0]);
             }
             
-            // stdin
             if(i>0){
                 dup2(pipefds[(i-1)*2], STDIN_FILENO);
             }
-            // stdout  
             if(i < ncmds-1){
                 dup2(pipefds[i*2 + 1], STDOUT_FILENO);
             }
-            // close all pipe fds
             for(int j=0;j<2*(ncmds-1);j++) close(pipefds[j]);
             
             token_t *t = cmds[i];
@@ -68,7 +61,6 @@ static int run_external_pipeline(token_t **cmds, int ncmds, int background, cons
                                             //############## LLM Generated Code Begins ##############
 
             
-            // Process tokens to build argv and handle redirections
             for(token_t *c=t; c && c->type!=TOKEN_END && c->type!=TOKEN_SEMI && c->type!=TOKEN_AMP && c->type!=TOKEN_PIPE; c=c->next){
                 if(c->type==TOKEN_NAME){
                     argv[argc++] = c->text;
@@ -118,7 +110,6 @@ static int run_external_pipeline(token_t **cmds, int ncmds, int background, cons
             argv[argc] = NULL;
             if(argc==0) _exit(0);
             
-            // For pipelines, try to execute builtin in child process first
             if(t && t->type == TOKEN_NAME) {
                 int result = run_builtin(t, rawline, 1);
                 if(result != -1) {
@@ -134,7 +125,6 @@ static int run_external_pipeline(token_t **cmds, int ncmds, int background, cons
             for(int j=0;j<2*(ncmds-1);j++) close(pipefds[j]);
             return -1;
         } else {
-            // parent - set process group
             if(i==0) {
                 setpgid(pid, pid);
             } else {
@@ -144,7 +134,6 @@ static int run_external_pipeline(token_t **cmds, int ncmds, int background, cons
         }
     }
     
-    // parent closes pipes
     for(int j=0;j<2*(ncmds-1);j++) close(pipefds[j]);
     
     if(background){
@@ -153,7 +142,6 @@ static int run_external_pipeline(token_t **cmds, int ncmds, int background, cons
         printf("[%d] %d\n", job_id, pids[0]);
         free(line_dup);
         
-        // Check immediately for completed background jobs
         int status;
         pid_t finished_pid;
         while ((finished_pid = waitpid(-1, &status, WNOHANG)) > 0) {
@@ -190,7 +178,6 @@ static int run_external_pipeline(token_t **cmds, int ncmds, int background, cons
         
         if (!stopped) {
             while(waitpid(-1, &status, WNOHANG) > 0) {
-                // Clean up any remaining child processes
             }
         }
         
@@ -203,17 +190,14 @@ static int run_external_pipeline(token_t **cmds, int ncmds, int background, cons
 
 
 
-// Fixed semicolon parsing to handle each command separately
 static int execute_single_line(token_t *tokens, const char *rawline) {
     if (!tokens || tokens->type == TOKEN_END) return 0;
     
-    // Check if background
     int background = 0;
     token_t *end = tokens;
     while(end && end->type != TOKEN_END && end->type != TOKEN_SEMI) {
         end = end->next;
     }
-    // Look backwards from end for & token
     token_t *t = tokens;
     while(t && t->next != end) {
         if(t->type == TOKEN_AMP) {
@@ -223,32 +207,27 @@ static int execute_single_line(token_t *tokens, const char *rawline) {
         t = t->next;
     }
     
-    // Handle pure builtin (no pipes)
     if (is_pure_builtin(tokens)) {
         int result = run_builtin(tokens, rawline, 1);
         return result;
     }
     
-    // Find command segments between pipes
     token_t *segs[128]; 
     int nseg = 1;
     token_t *current = tokens;
     
-    // Find end of this command sequence (before ; or END)
     while(end && end->type != TOKEN_END && end->type != TOKEN_SEMI) {
         end = end->next;
     }
     
-    // Count pipes to determine number of segments
     segs[0] = current;
     for(token_t *p = current; p && p != end; p = p->next) {
         if(p->type == TOKEN_PIPE) {
-            if(!p->next || p->next == end) return -1; // Pipe at end is invalid
+            if(!p->next || p->next == end) return -1; 
             segs[nseg++] = p->next;
         }
     }
     
-    // Run external pipeline
     return run_external_pipeline(segs, nseg, background, rawline);
 }
 
@@ -265,10 +244,8 @@ int execute_line(token_t *tokens, const char *rawline){
     token_t *current = tokens;
     
     while(current && current->type != TOKEN_END) {
-        // Find the next semicolon or end
         token_t *seq_start = current;
         
-        // Create a command string for just this sequence
         char cmd_buffer[4096] = {0};
         token_t *t = seq_start;
         int first_token = 1;
@@ -297,12 +274,10 @@ int execute_line(token_t *tokens, const char *rawline){
             t = t->next;
         }
         
-        // Execute this command sequence if it's non-empty
         if(seq_start && seq_start->type != TOKEN_SEMI && strlen(cmd_buffer) > 0) {
             execute_single_line(seq_start, cmd_buffer);
         }
         
-        // Move to next sequence
         while(current && current->type != TOKEN_END && current->type != TOKEN_SEMI) {
             current = current->next;
         }

@@ -54,15 +54,12 @@ static int cmp(const void *a, const void *b){
 }
 
 void jobs_list(){
-    // print [pid] : command_name - State lexicographically by command name
-    // simple approach: copy pointers to array, sort by cmdline
     int n=0;
     for(job_t *c=head;c;c=c->next) n++;
     if(n==0) return;
     job_t **arr = malloc(sizeof(job_t*)*n);
     int i=0;
     for(job_t *c=head;c;c=c->next) arr[i++]=c;
-    // simple qsort
     qsort(arr, n, sizeof(job_t*), cmp);
     for(i=0;i<n;i++){
         job_t *j = arr[i];

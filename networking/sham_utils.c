@@ -49,7 +49,6 @@ int should_drop_packet(double loss_rate) {
 
 
 void send_packet(struct connection* conn, struct sham_packet* packet, int data_len) {
-    // Convert to network byte order
     packet->header.seq_num = htonl(packet->header.seq_num);
     packet->header.ack_num = htonl(packet->header.ack_num);
     packet->header.flags = htons(packet->header.flags);
@@ -59,7 +58,6 @@ void send_packet(struct connection* conn, struct sham_packet* packet, int data_l
     sendto(conn->sockfd, packet, total_len, 0, 
            (struct sockaddr*)&conn->addr, conn->addr_len);
     
-    // Convert back to host byte order for local use
     packet->header.seq_num = ntohl(packet->header.seq_num);
     packet->header.ack_num = ntohl(packet->header.ack_num);
     packet->header.flags = ntohs(packet->header.flags);
@@ -75,18 +73,16 @@ int receive_packet(struct connection* conn, struct sham_packet* packet) {
     
     if (bytes_received <= 0) return bytes_received;
     
-    // Convert from network byte order
     packet->header.seq_num = ntohl(packet->header.seq_num);
     packet->header.ack_num = ntohl(packet->header.ack_num);
     packet->header.flags = ntohs(packet->header.flags);
     packet->header.window_size = ntohs(packet->header.window_size);
     
-    // Simulate packet loss for DATA packets
     if (!(packet->header.flags & (SYN_FLAG | ACK_FLAG | FIN_FLAG)) || 
         (packet->header.flags == ACK_FLAG && bytes_received > (int)sizeof(struct sham_header))) {
         if (should_drop_packet(conn->loss_rate)) {
             log_event("DROP DATA SEQ=%u", packet->header.seq_num);
-            return 0; // Simulate dropped packet
+            return 0; 
         }
     }
     

@@ -9,7 +9,6 @@ int establish_connection_client(struct connection* conn) {
     struct timeval timeout;
     fd_set read_fds;
     
-    // Step 1: Send SYN
     memset(&packet, 0, sizeof(packet));
     packet.header.seq_num = conn->send_seq;
     packet.header.flags = SYN_FLAG;
@@ -19,7 +18,6 @@ int establish_connection_client(struct connection* conn) {
     send_packet(conn, &packet, 0);
     conn->state = SYN_SENT;
     
-    // Step 2: Wait for SYN-ACK
     FD_ZERO(&read_fds);
     FD_SET(conn->sockfd, &read_fds);
     timeout.tv_sec = 5;
@@ -46,7 +44,6 @@ int establish_connection_client(struct connection* conn) {
     conn->recv_seq = packet.header.seq_num + 1;
     conn->send_seq++;
     
-    // Step 3: Send ACK
     memset(&packet, 0, sizeof(packet));
     packet.header.seq_num = conn->send_seq;
     packet.header.ack_num = conn->recv_seq;
@@ -72,17 +69,14 @@ void send_file(struct connection* conn, const char* filename) {
     struct sham_packet packet;
     
     while ((bytes_read = fread(buffer, 1, MAX_DATA_SIZE, file)) > 0) {
-        // Wait for available window space
         while (((conn->window_end + 1) % SLIDING_WINDOW_SIZE) == conn->window_start) {
             handle_timeout(conn);
             
-            // Check for ACKs
             struct sham_packet ack_packet;
             if (receive_packet(conn, &ack_packet) > 0) {
                 if (ack_packet.header.flags & ACK_FLAG) {
                     log_event("RCV ACK=%u", ack_packet.header.ack_num);
                     
-                    // Update window based on cumulative ACK
                     while (conn->window_start != conn->window_end &&
                            conn->send_window[conn->window_start].packet.header.seq_num + 
                            conn->send_window[conn->window_start].data_len <= ack_packet.header.ack_num) {
@@ -93,7 +87,7 @@ void send_file(struct connection* conn, const char* filename) {
                     conn->send_window_size = ack_packet.header.window_size;
                 }
             }
-            usleep(1000); // Small delay to prevent busy waiting
+            usleep(1000); 
         }
                                       //############## LLM Generated Code Begins ##############
 
@@ -108,7 +102,6 @@ void send_file(struct connection* conn, const char* filename) {
 
                                       //############## LLM Generated Code Begins ##############
 
-        // Add to sliding window
         int window_pos = conn->window_end;
         conn->send_window[window_pos].packet = packet;
         conn->send_window[window_pos].data_len = bytes_read;
@@ -124,7 +117,6 @@ void send_file(struct connection* conn, const char* filename) {
 
     }
     
-    // Wait for all packets to be acknowledged
     while (conn->window_start != conn->window_end) {
         handle_timeout(conn);
         
@@ -298,7 +290,6 @@ int main(int argc, char* argv[]) {
     struct connection conn;
     memset(&conn, 0, sizeof(conn));
     
-    // Parse command line arguments
     char* server_ip = argv[1];
     int server_port = atoi(argv[2]);
     double loss_rate = 0.0;
@@ -309,11 +300,9 @@ int main(int argc, char* argv[]) {
             chat_mode = 1;
             arg_idx++;
         } else if (arg_idx == argc - 1) {
-            // Last argument could be loss_rate
             loss_rate = atof(argv[arg_idx]);
             arg_idx++;
         } else if (!chat_mode && arg_idx + 1 < argc) {
-            // File transfer mode arguments
             strcpy(input_file, argv[arg_idx]);
             strcpy(output_filename, argv[arg_idx + 1]);
             arg_idx += 2;
@@ -324,26 +313,22 @@ int main(int argc, char* argv[]) {
     
     conn.loss_rate = loss_rate;
     
-    // Create socket
     conn.sockfd = socket(AF_INET, SOCK_DGRAM, 0);
     if (conn.sockfd < 0) {
         perror("socket");
         return 1;
     }
     
-    // Set up server address
     memset(&conn.addr, 0, sizeof(conn.addr));
     conn.addr.sin_family = AF_INET;
     conn.addr.sin_port = htons(server_port);
     inet_pton(AF_INET, server_ip, &conn.addr.sin_addr);
     conn.addr_len = sizeof(conn.addr);
     
-    // Initialize sequence numbers
     conn.send_seq = rand() % 1000 + 100;
     conn.recv_window_size = MAX_BUFFER_SIZE;
     conn.send_window_size = MAX_BUFFER_SIZE;
     
-    // Establish connection
     if (establish_connection_client(&conn) != 0) {
         fprintf(stderr, "Failed to establish connection\n");
         close(conn.sockfd);

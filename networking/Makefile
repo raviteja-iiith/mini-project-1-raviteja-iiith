@@ -2,7 +2,6 @@ CC = gcc
 CFLAGS = -Wall -Wextra -std=c99 -g
 LDFLAGS = -lcrypto
 
-# Check if we're on macOS and use Homebrew paths
 UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),Darwin)
     OPENSSL_PREFIX := $(shell brew --prefix openssl 2>/dev/null || echo "/usr/local/opt/openssl")
@@ -14,7 +13,6 @@ SRCDIR = .
 SOURCES = sham_utils.c
 HEADERS = sham.h
 
-# Targets
 all: client server
 
 client: $(SRCDIR)/client.c $(SOURCES) $(HEADERS)

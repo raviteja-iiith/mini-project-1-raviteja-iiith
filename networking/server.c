@@ -6,7 +6,6 @@ char output_filename[MAX_FILENAME_LEN] = "received_file";
 int establish_connection_server(struct connection* conn) {
     struct sham_packet packet;
     
-    // Wait for SYN
     int bytes_received = receive_packet(conn, &packet);
     if (bytes_received <= 0 || !(packet.header.flags & SYN_FLAG)) {
         return -1;
@@ -16,7 +15,6 @@ int establish_connection_server(struct connection* conn) {
     conn->recv_seq = packet.header.seq_num + 1;
     conn->state = SYN_RECEIVED;
     
-    // Send SYN-ACK
     memset(&packet, 0, sizeof(packet));
     packet.header.seq_num = conn->send_seq;
     packet.header.ack_num = conn->recv_seq;
@@ -27,7 +25,6 @@ int establish_connection_server(struct connection* conn) {
     send_packet(conn, &packet, 0);
     conn->send_seq++;
     
-    // Wait for ACK
     bytes_received = receive_packet(conn, &packet);
     if (bytes_received <= 0 || !(packet.header.flags & ACK_FLAG) ||
         packet.header.ack_num != conn->send_seq) {
@@ -48,7 +45,6 @@ void receive_file(struct connection* conn, const char* filename) {
     
     struct sham_packet packet;
     uint32_t expected_seq = conn->recv_seq;
-   // char buffer[MAX_BUFFER_SIZE];
     int buffer_pos = 0;
     
     while (1) {
@@ -61,7 +57,6 @@ void receive_file(struct connection* conn, const char* filename) {
         if (packet.header.flags & FIN_FLAG) {
             log_event("RCV FIN SEQ=%u", packet.header.seq_num);
             
-            // Send ACK for FIN
             struct sham_packet ack_packet;
             memset(&ack_packet, 0, sizeof(ack_packet));
             ack_packet.header.seq_num = conn->send_seq;
@@ -72,7 +67,6 @@ void receive_file(struct connection* conn, const char* filename) {
             log_event("SND ACK FOR FIN");
             send_packet(conn, &ack_packet, 0);
             
-            // Send our FIN
             memset(&ack_packet, 0, sizeof(ack_packet));
             ack_packet.header.seq_num = conn->send_seq;
             ack_packet.header.flags = FIN_FLAG;
@@ -81,7 +75,6 @@ void receive_file(struct connection* conn, const char* filename) {
             log_event("SND FIN SEQ=%u", ack_packet.header.seq_num);
             send_packet(conn, &ack_packet, 0);
             
-            // Wait for final ACK
             struct timeval timeout;
             fd_set read_fds;
             FD_ZERO(&read_fds);
@@ -98,19 +91,16 @@ void receive_file(struct connection* conn, const char* filename) {
         }
         
         if (bytes_received > (int)sizeof(struct sham_header)) {
-            // Data packet
             int data_len = bytes_received - sizeof(struct sham_header);
             log_event("RCV DATA SEQ=%u LEN=%d", packet.header.seq_num, data_len);
                                           //############## LLM Generated Code Begins ##############
 
             
             if (packet.header.seq_num == expected_seq) {
-                // In-order packet
                 fwrite(packet.data, 1, data_len, file);
                 expected_seq += data_len;
                 buffer_pos = (buffer_pos + data_len) % MAX_BUFFER_SIZE;
                 
-                // Send cumulative ACK
                 struct sham_packet ack_packet;
                 memset(&ack_packet, 0, sizeof(ack_packet));
                 ack_packet.header.seq_num = conn->send_seq;
@@ -121,7 +111,6 @@ void receive_file(struct connection* conn, const char* filename) {
                 log_event("SND ACK=%u WIN=%u", ack_packet.header.ack_num, ack_packet.header.window_size);
                 send_packet(conn, &ack_packet, 0);
             } else {
-                // Out-of-order packet - send duplicate ACK
                 struct sham_packet ack_packet;
                 memset(&ack_packet, 0, sizeof(ack_packet));
                 ack_packet.header.seq_num = conn->send_seq;
@@ -162,17 +151,14 @@ void chat_server(struct connection* conn) {
 
         
         if (activity > 0) {
-            // Check for keyboard input
             if (FD_ISSET(STDIN_FILENO, &read_fds)) {
                 if (fgets(input_buffer, sizeof(input_buffer), stdin) != NULL) {
-                    // Remove newline
                     input_buffer[strcspn(input_buffer, "\n")] = 0;
                     
                     if (strcmp(input_buffer, "/quit") == 0) {
                         break;
                     }
                     
-                    // Send message
                     memset(&packet, 0, sizeof(packet));
                     packet.header.seq_num = conn->send_seq;
                     packet.header.flags = 0;
@@ -187,7 +173,6 @@ void chat_server(struct connection* conn) {
             }
                                           //############## LLM Generated Code Begins ##############
 
-            // Check for network data
             if (FD_ISSET(conn->sockfd, &read_fds)) {
                 int bytes_received = receive_packet(conn, &packet);
                 if (bytes_received > 0) {
@@ -195,14 +180,12 @@ void chat_server(struct connection* conn) {
                         log_event("RCV FIN SEQ=%u", packet.header.seq_num);
                         break;
                     } else if (bytes_received > (int)sizeof(struct sham_header)) {
-                        // Data packet
                         int data_len = bytes_received - sizeof(struct sham_header);
                         packet.data[data_len] = '\0';
                         printf("Peer: %s\n", packet.data);
                         
                         log_event("RCV DATA SEQ=%u LEN=%d", packet.header.seq_num, data_len);
                         
-                        // Send ACK
                         struct sham_packet ack_packet;
                         memset(&ack_packet, 0, sizeof(ack_packet));
                         ack_packet.header.seq_num = conn->send_seq;
@@ -270,7 +253,6 @@ int main(int argc, char* argv[]) {
     int port = atoi(argv[1]);
     double loss_rate = 0.0;
     
-    // Parse command line arguments
     for (int i = 2; i < argc; i++) {
         if (strcmp(argv[i], "--chat") == 0) {
             chat_mode = 1;
@@ -283,21 +265,18 @@ int main(int argc, char* argv[]) {
     memset(&conn, 0, sizeof(conn));
     conn.loss_rate = loss_rate;
     
-    // Create socket
     conn.sockfd = socket(AF_INET, SOCK_DGRAM, 0);
     if (conn.sockfd < 0) {
         perror("socket");
         return 1;
     }
     
-    // Set up server address
     memset(&conn.addr, 0, sizeof(conn.addr));
     conn.addr.sin_family = AF_INET;
     conn.addr.sin_addr.s_addr = INADDR_ANY;
     conn.addr.sin_port = htons(port);
     conn.addr_len = sizeof(conn.addr);
     
-    // Bind socket
     if (bind(conn.sockfd, (struct sockaddr*)&conn.addr, conn.addr_len) < 0) {
         perror("bind");
         close(conn.sockfd);
@@ -306,13 +285,11 @@ int main(int argc, char* argv[]) {
     
     printf("Server listening on port %d\n", port);
     
-    // Initialize sequence numbers
     conn.send_seq = rand() % 1000 + 5000;
     conn.recv_window_size = MAX_BUFFER_SIZE;
     conn.send_window_size = MAX_BUFFER_SIZE;
     conn.state = LISTEN;
     
-    // Wait for connection
     if (establish_connection_server(&conn) != 0) {
         fprintf(stderr, "Failed to establish connection\n");
         close(conn.sockfd);

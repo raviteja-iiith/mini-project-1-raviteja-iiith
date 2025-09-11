@@ -19,7 +19,6 @@ static char *prev_pwd = NULL;
 volatile sig_atomic_t child_pid_foreground = 0;
 void update_prompt(void);
 
-// Signal handlers
 static void sigint_handler(int sig) {
     (void)sig;
     if (child_pid_foreground > 0) {
@@ -43,19 +42,16 @@ static void sigtstp_handler(int sig) {
 int handle_signals_init() {
     struct sigaction sa_int, sa_tstp;
     
-    // Handle SIGINT
     sa_int.sa_handler = sigint_handler;
     sigemptyset(&sa_int.sa_mask);
     sa_int.sa_flags = SA_RESTART;
     sigaction(SIGINT, &sa_int, NULL);
     
-    // Handle SIGTSTP  
     sa_tstp.sa_handler = sigtstp_handler;
     sigemptyset(&sa_tstp.sa_mask);
     sa_tstp.sa_flags = SA_RESTART;
     sigaction(SIGTSTP, &sa_tstp, NULL);
     
-    // Ignore SIGPIPE to prevent crashes on broken pipes
     signal(SIGPIPE, SIG_IGN);
     
     return 0;
@@ -64,7 +60,6 @@ int handle_signals_init() {
 static int builtin_echo(token_t *tokens) {
     int stdout_backup = dup(STDOUT_FILENO);
     
-    // Handle redirections first
     for (token_t *t = tokens->next; t && t->type != TOKEN_END && t->type != TOKEN_PIPE; t = t->next) {
         if (t->type == TOKEN_REDIR_OUT) {
             if (!t->next || t->next->type != TOKEN_NAME) {
@@ -101,21 +96,17 @@ static int builtin_echo(token_t *tokens) {
         }
     }
     
-    // Print arguments, excluding quotes - stop at pipes and other operators
     int first = 1;
     for (token_t *t = tokens->next; t && t->type != TOKEN_END && t->type != TOKEN_PIPE && t->type != TOKEN_SEMI && t->type != TOKEN_AMP; t = t->next) {
         if (t->type == TOKEN_NAME) {
             char *text = t->text;
-            // Remove quotes if present
             if ((text[0] == '"' && text[strlen(text)-1] == '"') ||
                 (text[0] == '\'' && text[strlen(text)-1] == '\'')) {
                 if (strlen(text) > 2) {
                     if (!first) printf(" ");
-                    // Print without quotes
                     printf("%.*s", (int)(strlen(text)-2), text+1);
                     first = 0;
                 }
-                // Empty string case - print nothing but still count as argument
             } else {
                 if (!first) printf(" ");
                 printf("%s", text);
@@ -162,7 +153,6 @@ static int builtin_hop(token_t *tokens) {
                     target = "..";
                 } else if (strcmp(target, "-") == 0) {
                     if (!prev_pwd) {
-                        // Stay in current directory - don't change
                         continue;
                     }
                     target = prev_pwd;
@@ -309,7 +299,6 @@ static int builtin_reveal(token_t *tokens) {
 
 static int builtin_log(token_t *tokens) {
     int stdout_backup = dup(STDOUT_FILENO);
-    // Handle output redirection if present
     for (token_t *t = tokens->next; t && t->type != TOKEN_END; t = t->next) {
         if (t->type == TOKEN_REDIR_OUT) {
             if (!t->next || t->next->type != TOKEN_NAME) {
@@ -346,7 +335,7 @@ static int builtin_log(token_t *tokens) {
             int index = atoi(tokens->next->next->text);
             char *cmd = history_get_execute(index);
             if (cmd) {
-                printf("%s\n", cmd); // Only print, do NOT execute!
+                printf("%s\n", cmd); 
                 free(cmd);
             } else {
                 printf("Invalid history index!\n");

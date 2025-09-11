@@ -22,7 +22,6 @@
 #define RTO_MS 500
 #define MAX_FILENAME_LEN 256
 
-// S.H.A.M. Header Structure
 struct sham_header {
     uint32_t seq_num;      // Sequence Number
     uint32_t ack_num;      // Acknowledgment Number
@@ -30,18 +29,15 @@ struct sham_header {
     uint16_t window_size;  // Flow control window size
 };
 
-// S.H.A.M. Packet Structure
 struct sham_packet {
     struct sham_header header;
     char data[MAX_DATA_SIZE];
 };
 
-// Control Flags
 #define SYN_FLAG 0x1
 #define ACK_FLAG 0x2
 #define FIN_FLAG 0x4
 
-// Connection States
 typedef enum {
     CLOSED,
     LISTEN,
@@ -56,7 +52,6 @@ typedef enum {
     TIME_WAIT
 } connection_state_t;
 
-// Sliding Window Entry
 struct window_entry {
     struct sham_packet packet;
     struct timeval send_time;
@@ -64,34 +59,28 @@ struct window_entry {
     int acked;
 };
 
-// Connection Structure
 struct connection {
     int sockfd;
     struct sockaddr_in addr;
     socklen_t addr_len;
     connection_state_t state;
     
-    // Sequence numbers
     uint32_t send_seq;
     uint32_t recv_seq;
     uint32_t last_ack_received;
     
-    // Sliding window
     struct window_entry send_window[SLIDING_WINDOW_SIZE];
     int window_start;
     int window_end;
     
-    // Flow control
     uint16_t recv_window_size;
     uint16_t send_window_size;
     char recv_buffer[MAX_BUFFER_SIZE];
     int recv_buffer_size;
     
-    // Packet loss simulation
     double loss_rate;
 };
 
-// Function declarations
 void log_event(const char* format, ...);
 void init_logging();
 void close_logging();
@@ -104,7 +93,6 @@ int establish_connection_server(struct connection* conn);
 void close_connection(struct connection* conn, int is_initiator);
 void calculate_md5(const char* filename);
 
-// Global variables
 extern FILE* log_file;
 extern int logging_enabled;
 

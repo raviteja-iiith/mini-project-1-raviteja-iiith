@@ -29,7 +29,6 @@ static bool is_end(token_t *t) {
     return t && t->type == TOKEN_END;
 }
 
-// Grammar validation functions
 bool validate_atomic(token_t **cur) {
     if (!(*cur) || (*cur)->type != TOKEN_NAME) {
         return false;
@@ -38,9 +37,9 @@ bool validate_atomic(token_t **cur) {
 
     while (*cur && ((*cur)->type == TOKEN_NAME || is_input(*cur) || is_output(*cur))) {
         if (is_input(*cur) || is_output(*cur)) {
-            *cur = (*cur)->next; // Skip redirection operator
+            *cur = (*cur)->next;
             if (!(*cur) || (*cur)->type != TOKEN_NAME) {
-                return false; // Redirection must be followed by filename
+                return false; 
             }
         }
         *cur = (*cur)->next;
@@ -61,7 +60,6 @@ bool validate_cmd_group(token_t **cur) {
 bool validate_syntax(token_t *head) {
     token_t *cur = head;
 
-    // Handle empty input
     if (!cur || is_end(cur)) {
         return true;
     }
@@ -74,7 +72,6 @@ bool validate_syntax(token_t *head) {
         token_type op_type = cur->type;
         cur = cur->next;
         
-        // If we hit end after an operator, that's okay for background (&) but not for semicolon
         if (is_end(cur)) {
             return op_type == TOKEN_AMP;
         }
@@ -84,7 +81,6 @@ bool validate_syntax(token_t *head) {
         }
     }
 
-    // Handle optional trailing &
     if (cur && cur->type == TOKEN_AMP) {
         cur = cur->next;
     }
@@ -92,7 +88,6 @@ bool validate_syntax(token_t *head) {
     return is_end(cur);
 }
 
-// Debug: print tokens
 void print_tokens(token_t *head) {
     token_t *cur = head;
     while (cur) {
@@ -129,13 +124,11 @@ token_t *tokenize(const char *line) {
     const char *p = line;
     
     while (*p) {
-        // Skip whitespace
         while (*p && isspace(*p)) p++;
         if (!*p) break;
         
         token_t *token = NULL;
         
-        // Check for operators
         if (*p == '|') {
             token = create_token(TOKEN_PIPE, NULL);
             p++;
@@ -143,7 +136,6 @@ token_t *tokenize(const char *line) {
             token = create_token(TOKEN_SEMI, NULL);
             p++;
         } else if (*p == '&') {
-            // Check if it's && (conditional) - treat as invalid for now
             if (*(p + 1) == '&') {
                 token = create_token(TOKEN_INVALID, NULL);
                 p += 2;
@@ -163,18 +155,17 @@ token_t *tokenize(const char *line) {
                 p++;
             }
         } else if (*p == '"') {
-            // Handle double-quoted strings - keep the quotes in the token
             const char *start = p;
-            p++; // Skip opening quote
+            p++; 
             while (*p && *p != '"') {
                 if (*p == '\\' && *(p + 1)) {
-                    p += 2; // Skip escaped character
+                    p += 2;
                 } else {
                     p++;
                 }
             }
             if (*p == '"') {
-                p++; // Include closing quote
+                p++; 
             }
             
             char *name = malloc(p - start + 1);
@@ -188,7 +179,6 @@ token_t *tokenize(const char *line) {
             token = create_token(TOKEN_NAME, name);
             free(name);
         } else if (*p == '\'') {
-            // Handle single-quoted strings - keep the quotes in the token
             const char *start = p;
             p++; // Skip opening quote
             while (*p && *p != '\'') {
