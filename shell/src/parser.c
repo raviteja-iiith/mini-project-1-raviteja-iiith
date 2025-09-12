@@ -137,6 +137,8 @@ token_t *tokenize(const char *line) {
             p++;
         } else if (*p == '&') {
             if (*(p + 1) == '&') {
+                // Allow && but mark it as invalid for now
+                // Your shell doesn't support conditional execution
                 token = create_token(TOKEN_INVALID, NULL);
                 p += 2;
             } else {

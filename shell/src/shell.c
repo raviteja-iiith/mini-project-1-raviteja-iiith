@@ -29,6 +29,7 @@ int main(){
         pid_t pid;
         job_completion_pending = 0;
         
+        // Non-blocking check for completed background jobs
         while((pid = waitpid(-1, &status, WNOHANG)) > 0){
             job_t *j = jobs_find_by_pid(pid);
             if(j){
@@ -176,6 +177,20 @@ int main(){
         
         free_tokens(toks);
         jobs_remove_done();
+        
+        // After each command, check for completed jobs again
+        while((pid = waitpid(-1, &status, WNOHANG)) > 0){
+            job_t *j = jobs_find_by_pid(pid);
+            if(j && j->state != JOB_DONE){
+                if(WIFEXITED(status) && WEXITSTATUS(status) == 0) { 
+                    printf("%s with pid %d exited normally\n", j->cmdline, pid); 
+                } else { 
+                    printf("%s with pid %d exited abnormally\n", j->cmdline, pid); 
+                }
+                j->state = JOB_DONE;
+                fflush(stdout);
+            }
+        }
     }
     
     free(line);

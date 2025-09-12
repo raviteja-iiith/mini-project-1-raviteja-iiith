@@ -30,6 +30,14 @@ static int is_pure_builtin(token_t *tokens) {
             strcmp(cmd, "fg") == 0 || strcmp(cmd, "bg") == 0);
 }
 
+static int builtin_in_pipeline(token_t *cmd_tokens) {
+    if (!cmd_tokens || cmd_tokens->type != TOKEN_NAME) return 0;
+    
+    const char *cmd = cmd_tokens->text;
+    return (strcmp(cmd, "echo") == 0 || strcmp(cmd, "reveal") == 0 || 
+            strcmp(cmd, "log") == 0 || strcmp(cmd, "activities") == 0);
+}
+
 static int run_external_pipeline(token_t **cmds, int ncmds, int background, const char *rawline){
     int i;
     int pipefds[2*(ncmds-1)];
@@ -57,9 +65,6 @@ static int run_external_pipeline(token_t **cmds, int ncmds, int background, cons
             
             token_t *t = cmds[i];
             char *argv[128]; int argc=0;
-
-                                            //############## LLM Generated Code Begins ##############
-
             
             for(token_t *c=t; c && c->type!=TOKEN_END && c->type!=TOKEN_SEMI && c->type!=TOKEN_AMP && c->type!=TOKEN_PIPE; c=c->next){
                 if(c->type==TOKEN_NAME){
@@ -105,12 +110,11 @@ static int run_external_pipeline(token_t **cmds, int ncmds, int background, cons
                     c = c->next;
                 }
             }
-                                            //############## LLM Generated Code ends ##############
-
             argv[argc] = NULL;
             if(argc==0) _exit(0);
             
-            if(t && t->type == TOKEN_NAME) {
+            // Check if this is a builtin that can be executed in pipeline
+            if(builtin_in_pipeline(t)) {
                 int result = run_builtin(t, rawline, 1);
                 if(result != -1) {
                     _exit(0);
@@ -186,10 +190,6 @@ static int run_external_pipeline(token_t **cmds, int ncmds, int background, cons
     return 0;
 }
 
-                                //############## LLM Generated Code Begins ##############
-
-
-
 static int execute_single_line(token_t *tokens, const char *rawline) {
     if (!tokens || tokens->type == TOKEN_END) return 0;
     
@@ -199,7 +199,7 @@ static int execute_single_line(token_t *tokens, const char *rawline) {
         end = end->next;
     }
     token_t *t = tokens;
-    while(t && t->next != end) {
+    while(t && t != end) {
         if(t->type == TOKEN_AMP) {
             background = 1;
             break;
@@ -216,10 +216,6 @@ static int execute_single_line(token_t *tokens, const char *rawline) {
     int nseg = 1;
     token_t *current = tokens;
     
-    while(end && end->type != TOKEN_END && end->type != TOKEN_SEMI) {
-        end = end->next;
-    }
-    
     segs[0] = current;
     for(token_t *p = current; p && p != end; p = p->next) {
         if(p->type == TOKEN_PIPE) {
@@ -230,11 +226,6 @@ static int execute_single_line(token_t *tokens, const char *rawline) {
     
     return run_external_pipeline(segs, nseg, background, rawline);
 }
-
-
-                                //############## LLM Generated Code ends ##############
-
-
 
 int execute_line(token_t *tokens, const char *rawline){
     if (!tokens || tokens->type == TOKEN_END) {

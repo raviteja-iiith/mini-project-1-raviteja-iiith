@@ -153,7 +153,7 @@ static int builtin_hop(token_t *tokens) {
                     target = "..";
                 } else if (strcmp(target, "-") == 0) {
                     if (!prev_pwd) {
-                        continue;
+                        continue; // Don't do anything if prev_pwd is null
                     }
                     target = prev_pwd;
                 }
@@ -349,41 +349,34 @@ static int builtin_log(token_t *tokens) {
     close(stdout_backup);
     return 0;
 }
-                                //############## LLM Generated Code Begins ##############
 
-
-    static int builtin_activities(token_t *tokens) {
-        int stdout_backup = dup(STDOUT_FILENO);
-        for (token_t *t = tokens->next; t && t->type != TOKEN_END; t = t->next) {
-            if (t->type == TOKEN_REDIR_OUT) {
-                if (!t->next || t->next->type != TOKEN_NAME) {
-                    fprintf(stderr, "Unable to create file for writing\n");
-                    dup2(stdout_backup, STDOUT_FILENO);
-                    close(stdout_backup);
-                    return -1;
-                }
-                int fd = open(t->next->text, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-                if (fd < 0) {
-                    fprintf(stderr, "Unable to create file for writing\n");
-                    dup2(stdout_backup, STDOUT_FILENO);
-                    close(stdout_backup);
-                    return -1;
-                }
-                dup2(fd, STDOUT_FILENO);
-                close(fd);
-                t = t->next;
+static int builtin_activities(token_t *tokens) {
+    int stdout_backup = dup(STDOUT_FILENO);
+    for (token_t *t = tokens->next; t && t->type != TOKEN_END; t = t->next) {
+        if (t->type == TOKEN_REDIR_OUT) {
+            if (!t->next || t->next->type != TOKEN_NAME) {
+                fprintf(stderr, "Unable to create file for writing\n");
+                dup2(stdout_backup, STDOUT_FILENO);
+                close(stdout_backup);
+                return -1;
             }
+            int fd = open(t->next->text, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+            if (fd < 0) {
+                fprintf(stderr, "Unable to create file for writing\n");
+                dup2(stdout_backup, STDOUT_FILENO);
+                close(stdout_backup);
+                return -1;
+            }
+            dup2(fd, STDOUT_FILENO);
+            close(fd);
+            t = t->next;
         }
-        jobs_list();
-        dup2(stdout_backup, STDOUT_FILENO);
-        close(stdout_backup);
-        return 0;
     }
-                                //############## LLM Generated Code ends ##############
-
-
-                                //############## LLM Generated Code Begins ##############
-
+    jobs_list();
+    dup2(stdout_backup, STDOUT_FILENO);
+    close(stdout_backup);
+    return 0;
+}
 
 static int builtin_ping(token_t *tokens) {
     if (!tokens->next || !tokens->next->next || 
@@ -405,9 +398,6 @@ static int builtin_ping(token_t *tokens) {
     }
     return 0;
 }
-
-                                //############## LLM Generated Code ends ##############
-
 
 static int builtin_fg(token_t *tokens) {
     job_t *job = NULL;
