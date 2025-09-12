@@ -1,0 +1,1088 @@
+diff --git a/Makefile b/Makefile
+index 2d5f9e4..b846cfc 100644
+--- a/Makefile
++++ b/Makefile
+@@ -73,6 +73,15 @@ CFLAGS += -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf
+ CFLAGS += -I.
+ CFLAGS += $(shell $(CC) -fno-stack-protector -E -x c /dev/null >/dev/null 2>&1 && echo -fno-stack-protector)
+ 
++
++ifeq ($(SCHEDULER),FCFS)
++  CFLAGS += -DFCFS
++endif
++ifeq ($(SCHEDULER),CFS)
++  CFLAGS += -DCFS
++endif
++
++
+ # Disable PIE when possible (for Ubuntu 16.10 toolchain)
+ ifneq ($(shell $(CC) -dumpspecs 2>/dev/null | grep -e '[^f]no-pie'),)
+ CFLAGS += -fno-pie -no-pie
+@@ -142,6 +151,9 @@ UPROGS=\
+ 	$U/_logstress\
+ 	$U/_forphan\
+ 	$U/_dorphan\
++	$U/_readcount\
++	$U/_schedulertests\
++
+ 
+ fs.img: mkfs/mkfs README $(UPROGS)
+ 	mkfs/mkfs fs.img README $(UPROGS)
+diff --git a/README b/README
+index 2f6c48d..e69de29 100644
+--- a/README
++++ b/README
+@@ -1,48 +0,0 @@
+-xv6 is a re-implementation of Dennis Ritchie's and Ken Thompson's Unix
+-Version 6 (v6).  xv6 loosely follows the structure and style of v6,
+-but is implemented for a modern RISC-V multiprocessor using ANSI C.
+-
+-ACKNOWLEDGMENTS
+-
+-xv6 is inspired by John Lions's Commentary on UNIX 6th Edition (Peer
+-to Peer Communications; ISBN: 1-57398-013-7; 1st edition (June 14,
+-2000)).  See also https://pdos.csail.mit.edu/6.1810/, which provides
+-pointers to on-line resources for v6.
+-
+-The following people have made contributions: Russ Cox (context switching,
+-locking), Cliff Frey (MP), Xiao Yu (MP), Nickolai Zeldovich, and Austin
+-Clements.
+-
+-We are also grateful for the bug reports and patches contributed by
+-Abhinavpatel00, Takahiro Aoyagi, Marcelo Arroyo, Hirbod Behnam, Silas
+-Boyd-Wickizer, Anton Burtsev, carlclone, Ian Chen, clivezeng, Dan
+-Cross, Cody Cutler, Mike CAT, Tej Chajed, Asami Doi,Wenyang Duan,
+-echtwerner, eyalz800, Nelson Elhage, Saar Ettinger, Alice Ferrazzi,
+-Nathaniel Filardo, flespark, Peter Froehlich, Yakir Goaron, Shivam
+-Handa, Matt Harvey, Bryan Henry, jaichenhengjie, Jim Huang, Matúš
+-Jókay, John Jolly, Alexander Kapshuk, Anders Kaseorg, kehao95,
+-Wolfgang Keller, Jungwoo Kim, Jonathan Kimmitt, Eddie Kohler, Vadim
+-Kolontsov, Austin Liew, l0stman, Pavan Maddamsetti, Imbar Marinescu,
+-Yandong Mao, Matan Shabtay, Hitoshi Mitake, Carmi Merimovich,
+-mes900903, Mark Morrissey, mtasm, Joel Nider, Hayato Ohhashi,
+-OptimisticSide, papparapa, phosphagos, Harry Porter, Greg Price, Zheng
+-qhuo, Quancheng, RayAndrew, Jude Rich, segfault, Ayan Shafqat, Eldar
+-Sehayek, Yongming Shen, Fumiya Shigemitsu, snoire, Taojie, Cam Tenny,
+-tyfkda, Warren Toomey, Stephen Tu, Alissa Tung, Rafael Ubal, unicornx,
+-Amane Uehara, Pablo Ventura, Luc Videau, Xi Wang, WaheedHafez, Keiichi
+-Watanabe, Lucas Wolf, Nicolas Wolovick, wxdao, Grant Wu, x653, Andy
+-Zhang, Jindong Zhang, Icenowy Zheng, ZhUyU1997, and Zou Chang Wei.
+-
+-ERROR REPORTS
+-
+-Please send errors and suggestions to Frans Kaashoek and Robert Morris
+-(kaashoek,rtm@mit.edu).  The main purpose of xv6 is as a teaching
+-operating system for MIT's 6.1810, so we are more interested in
+-simplifications and clarifications than new features.
+-
+-BUILDING AND RUNNING XV6
+-
+-You will need a RISC-V "newlib" tool chain from
+-https://github.com/riscv/riscv-gnu-toolchain, and qemu compiled for
+-riscv64-softmmu.  Once they are installed, and in your shell
+-search path, you can run "make qemu".
+diff --git a/kernel/defs.h b/kernel/defs.h
+index 122d9ca..29f33ad 100644
+--- a/kernel/defs.h
++++ b/kernel/defs.h
+@@ -9,6 +9,10 @@ struct sleeplock;
+ struct stat;
+ struct superblock;
+ 
++
++extern uint64 total_bytes_read;
++
++
+ // bio.c
+ void            binit(void);
+ struct buf*     bread(uint, uint);
+diff --git a/kernel/proc.c b/kernel/proc.c
+index 9d6cf3f..3807119 100644
+--- a/kernel/proc.c
++++ b/kernel/proc.c
+@@ -5,11 +5,10 @@
+ #include "spinlock.h"
+ #include "proc.h"
+ #include "defs.h"
++#include <stdint.h>
+ 
+ struct cpu cpus[NCPU];
+-
+ struct proc proc[NPROC];
+-
+ struct proc *initproc;
+ 
+ int nextpid = 1;
+@@ -17,70 +16,82 @@ struct spinlock pid_lock;
+ 
+ extern void forkret(void);
+ static void freeproc(struct proc *p);
+-
+ extern char trampoline[]; // trampoline.S
+ 
+-// helps ensure that wakeups of wait()ing
+-// parents are not lost. helps obey the
+-// memory model when using p->parent.
+-// must be acquired before any p->lock.
+ struct spinlock wait_lock;
++struct {
++  struct spinlock lock;
++  struct proc proc[NPROC];
++} ptable;
++
++// CFS parameters
++#define MIN_GRANULARITY 1   // minimum time slice in ticks
++#define TARGET_LATENCY 20   // target scheduling latency in ticks
++#define MIN_WEIGHT 15
++#define MAX_WEIGHT 88761
++
++// Convert nice value to weight using standard Linux weights
++static uint64
++nice_to_weight(int nice)
++{
++    // Standard Linux CFS weight table approximation
++    static uint64 weights[] = {
++        88761, 71755, 56483, 46273, 36291,
++        29154, 23254, 18705, 14949, 11916,
++        9548, 7620, 6100, 4904, 3906,
++        3121, 2501, 1991, 1586, 1277,
++        1024, 820, 655, 526, 423,
++        335, 272, 215, 172, 137,
++        110, 87, 70, 56, 45,
++        36, 29, 23, 18, 15
++    };
++    
++    int index = nice + 20; // nice values range from -20 to +19
++    if (index < 0) return MAX_WEIGHT;
++    if (index >= sizeof(weights) / sizeof(weights[0])) return MIN_WEIGHT;
++    return weights[index];
++}
+ 
+-// Allocate a page for each process's kernel stack.
+-// Map it high in memory, followed by an invalid
+-// guard page.
+-void
+-proc_mapstacks(pagetable_t kpgtbl)
++void proc_mapstacks(pagetable_t kpgtbl)
+ {
+   struct proc *p;
+-  
+   for(p = proc; p < &proc[NPROC]; p++) {
+     char *pa = kalloc();
+-    if(pa == 0)
+-      panic("kalloc");
+-    uint64 va = KSTACK((int) (p - proc));
++    if(pa == 0) panic("kalloc");
++    uint64 va = KSTACK((int)(p - proc));
+     kvmmap(kpgtbl, va, (uint64)pa, PGSIZE, PTE_R | PTE_W);
+   }
+ }
+ 
+-// initialize the proc table.
+-void
+-procinit(void)
++// Initialize proc table
++void procinit(void)
+ {
+-  struct proc *p;
+-  
++  struct proc *p;  
+   initlock(&pid_lock, "nextpid");
+   initlock(&wait_lock, "wait_lock");
++  initlock(&ptable.lock, "ptable");
++  
+   for(p = proc; p < &proc[NPROC]; p++) {
+-      initlock(&p->lock, "proc");
+-      p->state = UNUSED;
+-      p->kstack = KSTACK((int) (p - proc));
++    initlock(&p->lock, "proc");
++    p->state = UNUSED;
++    p->kstack = KSTACK((int)(p - proc));
+   }
+ }
+ 
+-// Must be called with interrupts disabled,
+-// to prevent race with process being moved
+-// to a different CPU.
+-int
+-cpuid()
++int cpuid()
+ {
+   int id = r_tp();
+   return id;
+ }
+ 
+-// Return this CPU's cpu struct.
+-// Interrupts must be disabled.
+-struct cpu*
+-mycpu(void)
++struct cpu* mycpu(void)
+ {
+   int id = cpuid();
+   struct cpu *c = &cpus[id];
+   return c;
+ }
+ 
+-// Return the current struct proc *, or zero if none.
+-struct proc*
+-myproc(void)
++struct proc* myproc(void)
+ {
+   push_off();
+   struct cpu *c = mycpu();
+@@ -89,27 +100,22 @@ myproc(void)
+   return p;
+ }
+ 
+-int
+-allocpid()
++int allocpid()
+ {
+   int pid;
+-  
+   acquire(&pid_lock);
+   pid = nextpid;
+   nextpid = nextpid + 1;
+   release(&pid_lock);
+-
+   return pid;
+ }
+ 
+-// Look in the process table for an UNUSED proc.
+-// If found, initialize state required to run in the kernel,
+-// and return with p->lock held.
+-// If there are no free procs, or a memory allocation fails, return 0.
+-static struct proc*
+-allocproc(void)
++// Find UNUSED proc, initialize and return with p->lock held.
++static struct proc* allocproc(void)
+ {
+   struct proc *p;
++  extern uint ticks;
++  
+ 
+   for(p = proc; p < &proc[NPROC]; p++) {
+     acquire(&p->lock);
+@@ -124,15 +130,22 @@ allocproc(void)
+ found:
+   p->pid = allocpid();
+   p->state = USED;
+-
+-  // Allocate a trapframe page.
+-  if((p->trapframe = (struct trapframe *)kalloc()) == 0){
++  p->ctime = ticks;
++  p->nice = 0;
++  p->weight = nice_to_weight(p->nice);
++  p->vruntime = 0;
++  p->rtime = 0;
++  p->runtime_slice_start = 0;
++  p->slice_end_tick = 0;
++
++  // Allocate trapframe
++  if ((p->trapframe = (struct trapframe *)kalloc()) == 0) {
+     freeproc(p);
+     release(&p->lock);
+     return 0;
+   }
+ 
+-  // An empty user page table.
++  // Create empty user page table
+   p->pagetable = proc_pagetable(p);
+   if(p->pagetable == 0){
+     freeproc(p);
+@@ -140,20 +153,16 @@ found:
+     return 0;
+   }
+ 
+-  // Set up new context to start executing at forkret,
+-  // which returns to user space.
++  // Set initial kernel stack context to forkret
+   memset(&p->context, 0, sizeof(p->context));
+   p->context.ra = (uint64)forkret;
+   p->context.sp = p->kstack + PGSIZE;
++  release(&p->lock);
+ 
+   return p;
+ }
+ 
+-// free a proc structure and the data hanging from it,
+-// including user pages.
+-// p->lock must be held.
+-static void
+-freeproc(struct proc *p)
++static void freeproc(struct proc *p)
+ {
+   if(p->trapframe)
+     kfree((void*)p->trapframe);
+@@ -169,76 +178,56 @@ freeproc(struct proc *p)
+   p->killed = 0;
+   p->xstate = 0;
+   p->state = UNUSED;
++  p->nice = 0;
++  p->weight = 1024;
++  p->vruntime = 0;
++  p->rtime = 0;
+ }
+ 
+-// Create a user page table for a given process, with no user memory,
+-// but with trampoline and trapframe pages.
+-pagetable_t
+-proc_pagetable(struct proc *p)
++pagetable_t proc_pagetable(struct proc *p)
+ {
+   pagetable_t pagetable;
+-
+-  // An empty page table.
+   pagetable = uvmcreate();
+   if(pagetable == 0)
+     return 0;
+ 
+-  // map the trampoline code (for system call return)
+-  // at the highest user virtual address.
+-  // only the supervisor uses it, on the way
+-  // to/from user space, so not PTE_U.
+   if(mappages(pagetable, TRAMPOLINE, PGSIZE,
+               (uint64)trampoline, PTE_R | PTE_X) < 0){
+     uvmfree(pagetable, 0);
+     return 0;
+   }
+-
+-  // map the trapframe page just below the trampoline page, for
+-  // trampoline.S.
+   if(mappages(pagetable, TRAPFRAME, PGSIZE,
+               (uint64)(p->trapframe), PTE_R | PTE_W) < 0){
+     uvmunmap(pagetable, TRAMPOLINE, 1, 0);
+     uvmfree(pagetable, 0);
+     return 0;
+   }
+-
+   return pagetable;
+ }
+ 
+-// Free a process's page table, and free the
+-// physical memory it refers to.
+-void
+-proc_freepagetable(pagetable_t pagetable, uint64 sz)
++void proc_freepagetable(pagetable_t pagetable, uint64 sz)
+ {
+   uvmunmap(pagetable, TRAMPOLINE, 1, 0);
+   uvmunmap(pagetable, TRAPFRAME, 1, 0);
+   uvmfree(pagetable, sz);
+ }
+ 
+-// Set up first user process.
+-void
+-userinit(void)
++void userinit(void)
+ {
+   struct proc *p;
+-
+   p = allocproc();
+   initproc = p;
+-  
+   p->cwd = namei("/");
+-
++  
++  acquire(&p->lock);
+   p->state = RUNNABLE;
+-
+   release(&p->lock);
+ }
+ 
+-// Shrink user memory by n bytes.
+-// Return 0 on success, -1 on failure.
+-int
+-growproc(int n)
++int growproc(int n)
+ {
+   uint64 sz;
+   struct proc *p = myproc();
+-
+   sz = p->sz;
+   if(n > 0){
+     if((sz = uvmalloc(p->pagetable, sz, sz + n, PTE_W)) == 0) {
+@@ -251,46 +240,33 @@ growproc(int n)
+   return 0;
+ }
+ 
+-// Create a new process, copying the parent.
+-// Sets up child kernel stack to return as if from fork() system call.
+-int
+-kfork(void)
++int kfork(void)
+ {
+   int i, pid;
+   struct proc *np;
+   struct proc *p = myproc();
+ 
+-  // Allocate process.
+   if((np = allocproc()) == 0){
+     return -1;
+   }
+ 
+-  // Copy user memory from parent to child.
+   if(uvmcopy(p->pagetable, np->pagetable, p->sz) < 0){
+     freeproc(np);
+     release(&np->lock);
+     return -1;
+   }
+-  np->sz = p->sz;
+ 
+-  // copy saved user registers.
++  np->sz = p->sz;
+   *(np->trapframe) = *(p->trapframe);
+-
+-  // Cause fork to return 0 in the child.
+   np->trapframe->a0 = 0;
+ 
+-  // increment reference counts on open file descriptors.
+   for(i = 0; i < NOFILE; i++)
+     if(p->ofile[i])
+       np->ofile[i] = filedup(p->ofile[i]);
+   np->cwd = idup(p->cwd);
+-
+   safestrcpy(np->name, p->name, sizeof(p->name));
+-
+   pid = np->pid;
+ 
+-  release(&np->lock);
+-
+   acquire(&wait_lock);
+   np->parent = p;
+   release(&wait_lock);
+@@ -302,33 +278,26 @@ kfork(void)
+   return pid;
+ }
+ 
+-// Pass p's abandoned children to init.
+-// Caller must hold wait_lock.
+-void
+-reparent(struct proc *p)
++void reparent(struct proc *p)
+ {
+   struct proc *pp;
+-
+   for(pp = proc; pp < &proc[NPROC]; pp++){
++    acquire(&pp->lock);
+     if(pp->parent == p){
+       pp->parent = initproc;
+       wakeup(initproc);
+     }
++    release(&pp->lock);
+   }
+ }
+ 
+-// Exit the current process.  Does not return.
+-// An exited process remains in the zombie state
+-// until its parent calls wait().
+-void
+-kexit(int status)
++void kexit(int status)
+ {
+   struct proc *p = myproc();
+ 
+   if(p == initproc)
+     panic("init exiting");
+ 
+-  // Close all open files.
+   for(int fd = 0; fd < NOFILE; fd++){
+     if(p->ofile[fd]){
+       struct file *f = p->ofile[fd];
+@@ -344,49 +313,34 @@ kexit(int status)
+ 
+   acquire(&wait_lock);
+ 
+-  // Give any children to init.
+   reparent(p);
+-
+-  // Parent might be sleeping in wait().
+   wakeup(p->parent);
+   
+   acquire(&p->lock);
+-
+   p->xstate = status;
+   p->state = ZOMBIE;
+-
+   release(&wait_lock);
+ 
+-  // Jump into the scheduler, never to return.
+   sched();
+   panic("zombie exit");
+ }
+ 
+-// Wait for a child process to exit and return its pid.
+-// Return -1 if this process has no children.
+-int
+-kwait(uint64 addr)
++int kwait(uint64 addr)
+ {
+   struct proc *pp;
+   int havekids, pid;
+   struct proc *p = myproc();
+-
+   acquire(&wait_lock);
+ 
+   for(;;){
+-    // Scan through table looking for exited children.
+     havekids = 0;
+     for(pp = proc; pp < &proc[NPROC]; pp++){
++      acquire(&pp->lock);
+       if(pp->parent == p){
+-        // make sure the child isn't still in exit() or swtch().
+-        acquire(&pp->lock);
+-
+         havekids = 1;
+         if(pp->state == ZOMBIE){
+-          // Found one.
+           pid = pp->pid;
+-          if(addr != 0 && copyout(p->pagetable, addr, (char *)&pp->xstate,
+-                                  sizeof(pp->xstate)) < 0) {
++          if(addr != 0 && copyout(p->pagetable, addr, (char *)&pp->xstate, sizeof(pp->xstate)) < 0) {
+             release(&pp->lock);
+             release(&wait_lock);
+             return -1;
+@@ -396,67 +350,194 @@ kwait(uint64 addr)
+           release(&wait_lock);
+           return pid;
+         }
+-        release(&pp->lock);
+       }
++      release(&pp->lock);
+     }
+-
+-    // No point waiting if we don't have any children.
+     if(!havekids || killed(p)){
+       release(&wait_lock);
+       return -1;
+     }
+-    
+-    // Wait for a child to exit.
+-    sleep(p, &wait_lock);  //DOC: wait-sleep
++    sleep(p, &wait_lock);
+   }
+ }
+ 
+-// Per-CPU process scheduler.
+-// Each CPU calls scheduler() after setting itself up.
+-// Scheduler never returns.  It loops, doing:
+-//  - choose a process to run.
+-//  - swtch to start running that process.
+-//  - eventually that process transfers control
+-//    via swtch back to the scheduler.
++#ifdef CFS
++// CFS helper function to find minimum vruntime among runnable processes
++static uint64 cfs_min_vruntime(void)
++{
++  struct proc *p;
++  uint64 min_vruntime = UINT64_MAX;
++  
++  for(p = proc; p < &proc[NPROC]; p++){
++    acquire(&p->lock);
++    if(p->state == RUNNABLE && p->vruntime < min_vruntime){
++      min_vruntime = p->vruntime;
++    }
++    release(&p->lock);
++  }
++  return (min_vruntime == UINT64_MAX) ? 0 : min_vruntime;
++}
++
++// Normalize vruntime to prevent overflow
++static void cfs_normalize_vruntime(void)
++{
++  struct proc *p;
++  uint64 min_vruntime = cfs_min_vruntime();
++  
++  if(min_vruntime == 0) return;
++  
++  for(p = proc; p < &proc[NPROC]; p++){
++    acquire(&p->lock);
++    if(p->state != UNUSED && p->vruntime >= min_vruntime){
++      p->vruntime -= min_vruntime;
++    }
++    release(&p->lock);
++  }
++}
++#endif
++
+ void
+ scheduler(void)
+ {
+-  struct proc *p;
+   struct cpu *c = mycpu();
+-
++  struct proc *p;
+   c->proc = 0;
++
++#ifdef FCFS
++  for(;;){
++    intr_on();
++    
++    struct proc *earliest = 0;
++    uint earliest_ctime = 0xFFFFFFFF;
++
++    for(p = proc; p < &proc[NPROC]; p++){
++      acquire(&p->lock);
++      if(p->state == RUNNABLE){
++        if(p->ctime < earliest_ctime){
++          if(earliest)
++            release(&earliest->lock);
++          earliest = p;
++          earliest_ctime = p->ctime;
++        } else {
++          release(&p->lock);
++        }
++      } else {
++        release(&p->lock);
++      }
++    }
++
++    if(earliest){
++      earliest->state = RUNNING;
++      c->proc = earliest;
++      swtch(&c->context, &earliest->context);
++      c->proc = 0;
++      release(&earliest->lock);
++    } else {
++      asm volatile("wfi");
++    }
++  }
++
++#elif defined(CFS)
++  for(;;){
++    intr_on();
++
++    // First pass: find minimum vruntime process without holding multiple locks
++    struct proc *min_p = 0;
++    uint64 min_vruntime = UINT64_MAX;
++    int runnable_count = 0;
++    extern uint ticks;
++
++    // Count runnable processes and identify minimum vruntime candidate
++    for(p = proc; p < &proc[NPROC]; p++){
++      acquire(&p->lock);
++      if(p->state == RUNNABLE){
++        runnable_count++;
++        if(p->vruntime < min_vruntime){
++          min_vruntime = p->vruntime;
++          min_p = p; // Just identify the candidate
++        }
++      }
++      release(&p->lock);
++    }
++
++    if(runnable_count == 0){
++      asm volatile("wfi");
++      continue;
++    }
++
++    // No runnable processes found
++    if(!min_p){
++      continue;
++    }
++
++    // Second pass: try to schedule the identified process
++    acquire(&min_p->lock);
++    
++    // Double-check the process is still runnable
++    if(min_p->state != RUNNABLE){
++      release(&min_p->lock);
++      continue; // State changed, start over
++    }
++
++    // Calculate time slice
++    int time_slice = TARGET_LATENCY / runnable_count;
++    if(time_slice < MIN_GRANULARITY)
++      time_slice = MIN_GRANULARITY;
++
++    // Set up the selected process for running
++    min_p->state = RUNNING;
++    c->proc = min_p;
++    min_p->runtime_slice_start = min_p->rtime;
++    min_p->slice_end_tick = ticks + time_slice;
++
++    swtch(&c->context, &min_p->context);
++
++    // Process has been switched back to scheduler
++    // Update vruntime if process is still runnable
++    if(min_p->state == RUNNABLE || min_p->state == RUNNING){
++      uint runtime = min_p->rtime - min_p->runtime_slice_start;
++      uint64 delta_vruntime = (uint64)((runtime * 1024ULL) / min_p->weight);
++      
++      // Prevent overflow by normalizing if needed
++      if(UINT64_MAX - min_p->vruntime < delta_vruntime){
++        release(&min_p->lock);
++        cfs_normalize_vruntime();
++        acquire(&min_p->lock);
++        // Recalculate delta after normalization
++        delta_vruntime = (uint64)((runtime * 1024ULL) / min_p->weight);
++      }
++      
++      min_p->vruntime += delta_vruntime;
++    }
++    
++    c->proc = 0;
++    release(&min_p->lock);
++  }
++
++#else
++  // Round-robin scheduler
+   for(;;){
+-    // The most recent process to run may have had interrupts
+-    // turned off; enable them to avoid a deadlock if all
+-    // processes are waiting. Then turn them back off
+-    // to avoid a possible race between an interrupt
+-    // and wfi.
+     intr_on();
+-    intr_off();
+ 
+     int found = 0;
+-    for(p = proc; p < &proc[NPROC]; p++) {
++    for(p = proc; p < &proc[NPROC]; p++){
+       acquire(&p->lock);
+-      if(p->state == RUNNABLE) {
+-        // Switch to chosen process.  It is the process's job
+-        // to release its lock and then reacquire it
+-        // before jumping back to us.
++      if(p->state == RUNNABLE){
+         p->state = RUNNING;
+         c->proc = p;
+         swtch(&c->context, &p->context);
+-
+-        // Process is done running for now.
+-        // It should have changed its p->state before coming back.
+         c->proc = 0;
+         found = 1;
+       }
+       release(&p->lock);
++      if(found)
++        break;
+     }
+-    if(found == 0) {
+-      // nothing to run; stop running on this core until an interrupt.
++    if(!found){
+       asm volatile("wfi");
+     }
+   }
++#endif
+ }
+ 
+ // Switch to scheduler.  Must hold only p->lock
+@@ -684,4 +765,4 @@ procdump(void)
+     printf("%d %s %s", p->pid, state, p->name);
+     printf("\n");
+   }
+-}
++}
+\ No newline at end of file
+diff --git a/kernel/proc.h b/kernel/proc.h
+index d021857..c64eacb 100644
+--- a/kernel/proc.h
++++ b/kernel/proc.h
+@@ -18,6 +18,11 @@ struct context {
+   uint64 s11;
+ };
+ 
++//int nice;
++//uint64 weight;
++//uint64 vruntime;
++
++
+ // Per-CPU state.
+ struct cpu {
+   struct proc *proc;          // The process running on this cpu, or null.
+@@ -84,6 +89,13 @@ enum procstate { UNUSED, USED, SLEEPING, RUNNABLE, RUNNING, ZOMBIE };
+ // Per-process state
+ struct proc {
+   struct spinlock lock;
++  uint64 ctime; // creation time
++  int nice;               // nice value (-20 to 19)
++uint64 weight;          // derived from nice (higher weight = higher priority)
++uint64 vruntime;        // virtual runtime, starting at 0
++int rtime; 
++int runtime_slice_start;
++uint64 slice_end_tick;     // tick number when current time slice expires
+ 
+   // p->lock must be held when using these:
+   enum procstate state;        // Process state
+diff --git a/kernel/syscall.c b/kernel/syscall.c
+index 076d965..f59d0b0 100644
+--- a/kernel/syscall.c
++++ b/kernel/syscall.c
+@@ -101,6 +101,38 @@ extern uint64 sys_unlink(void);
+ extern uint64 sys_link(void);
+ extern uint64 sys_mkdir(void);
+ extern uint64 sys_close(void);
++extern uint64 sys_getreadcount(void);
++
++
++
++
++
++// static const char *syscall_names[] = {
++//   [SYS_fork]    = "fork",
++//   [SYS_exit]    = "exit",
++//   [SYS_wait]    = "wait",
++//   [SYS_pipe]    = "pipe",
++//   [SYS_read]    = "read",
++//   [SYS_kill]    = "kill",
++//   [SYS_exec]    = "exec",
++//   [SYS_fstat]   = "fstat",
++//   [SYS_chdir]   = "chdir",
++//   [SYS_dup]     = "dup",
++//   [SYS_getpid]  = "getpid",
++//   [SYS_sbrk]    = "sbrk",
++//   [SYS_pause]   = "pause",
++//   [SYS_uptime]  = "uptime",
++//   [SYS_open]    = "open",
++//   [SYS_write]   = "write",
++//   [SYS_mknod]   = "mknod",
++//   [SYS_unlink]  = "unlink",
++//   [SYS_link]    = "link",
++//   [SYS_mkdir]   = "mkdir",
++//   [SYS_close]   = "close",
++//   [SYS_getreadcount] = "getreadcount",
++// };
++
++
+ 
+ // An array mapping syscall numbers from syscall.h
+ // to the function that handles the system call.
+@@ -126,6 +158,8 @@ static uint64 (*syscalls[])(void) = {
+ [SYS_link]    sys_link,
+ [SYS_mkdir]   sys_mkdir,
+ [SYS_close]   sys_close,
++[SYS_getreadcount]  sys_getreadcount,
++
+ };
+ 
+ void
+diff --git a/kernel/syscall.h b/kernel/syscall.h
+index 3dd926d..7e45e55 100644
+--- a/kernel/syscall.h
++++ b/kernel/syscall.h
+@@ -20,3 +20,4 @@
+ #define SYS_link   19
+ #define SYS_mkdir  20
+ #define SYS_close  21
++#define SYS_getreadcount 22
+\ No newline at end of file
+diff --git a/kernel/sysfile.c b/kernel/sysfile.c
+index d8234ce..b52f7e4 100644
+--- a/kernel/sysfile.c
++++ b/kernel/sysfile.c
+@@ -15,6 +15,13 @@
+ #include "sleeplock.h"
+ #include "file.h"
+ #include "fcntl.h"
++#include "defs.h"
++
++
++
++uint64 total_bytes_read = 0;
++
++
+ 
+ // Fetch the nth word-sized system call argument as a file descriptor
+ // and return both the descriptor and the corresponding struct file.
+@@ -68,17 +75,32 @@ sys_dup(void)
+ uint64
+ sys_read(void)
+ {
+-  struct file *f;
+-  int n;
+-  uint64 p;
+-
+-  argaddr(1, &p);
+-  argint(2, &n);
+-  if(argfd(0, 0, &f) < 0)
+-    return -1;
+-  return fileread(f, p, n);
++    int fd;
++    uint64 addr;  // Use uint64 because fileread expects an address as an integer type
++    int n;
++
++    // Fetch system call arguments
++    argint(0, &fd);        // fd is int pointer, no return value
++    argaddr(1, &addr);     // addr is uint64 pointer
++    argint(2, &n);
++
++    struct proc *proc = myproc();
++    struct file *f = proc->ofile[fd];
++    if(f == 0)
++        return -1;
++
++    int bytes = fileread(f, addr, n);  // Pass address as uint64 to fileread
++    if(bytes > 0){
++        extern uint64 total_bytes_read;
++        total_bytes_read += bytes;
++        if(total_bytes_read < 0)
++            total_bytes_read = 0;
++    }
++    return bytes;
+ }
+ 
++
++
+ uint64
+ sys_write(void)
+ {
+diff --git a/kernel/sysproc.c b/kernel/sysproc.c
+index 3044d00..7557b0c 100644
+--- a/kernel/sysproc.c
++++ b/kernel/sysproc.c
+@@ -6,6 +6,9 @@
+ #include "spinlock.h"
+ #include "proc.h"
+ #include "vm.h"
++#include "defs.h"
++
++extern uint64 total_bytes_read;
+ 
+ uint64
+ sys_exit(void)
+@@ -16,6 +19,12 @@ sys_exit(void)
+   return 0;  // not reached
+ }
+ 
++uint64 sys_getreadcount(void) {
++    return total_bytes_read;
++}
++
++
++
+ uint64
+ sys_getpid(void)
+ {
+diff --git a/user/readcount.c b/user/readcount.c
+new file mode 100644
+index 0000000..d672d45
+--- /dev/null
++++ b/user/readcount.c
+@@ -0,0 +1,23 @@
++#include "kernel/types.h"
++#include "kernel/stat.h"
++#include "user/user.h"
++
++int main(int argc, char *argv[])
++{
++    printf("Initial read byte count: %d\n", getreadcount());
++
++    int fd = open("README", 0);
++    if (fd < 0) {
++        printf("Open failed\n");
++        exit(1);
++    }
++
++    char buf[100];
++    int n = read(fd, buf, 100);
++    close(fd);
++
++    printf("Bytes read: %d\n", n);
++    printf("Read byte count after reading: %d\n", getreadcount());
++
++    exit(0);
++}
+diff --git a/user/schedulertests.c b/user/schedulertests.c
+new file mode 100644
+index 0000000..7675f77
+--- /dev/null
++++ b/user/schedulertests.c
+@@ -0,0 +1,60 @@
++#include "kernel/types.h"
++#include "kernel/stat.h"
++#include "user/user.h"
++#include "kernel/fcntl.h"
++
++#define NFORK 10
++#define IO 5
++
++// Simple delay function instead of sleep
++void delay(int cycles) {
++  for (volatile int i = 0; i < cycles; i++) {
++    // Busy wait
++  }
++}
++
++int main() {
++  int n, pid;
++  
++  printf("Starting scheduler test with %d processes\n", NFORK);
++  printf("First %d processes: IO-bound, Next %d: CPU-bound\n", IO, NFORK - IO);
++  
++  for (n = 0; n < NFORK; n++) {
++    pid = fork();
++    if (pid < 0)
++      break;
++    if (pid == 0) {
++      printf("Process %d starting (%s)\n", n, (n < IO) ? "IO-bound" : "CPU-bound");
++      
++      if (n < IO) {
++        // IO-bound process - simulate with shorter bursts and delays
++        for (int j = 0; j < 10; j++) {
++          delay(50000); // Short computation
++          // Yield to simulate IO wait
++          if (j % 3 == 0) {
++            // printf("Process %d yielding...\n", n);
++          }
++        }
++      } else {
++        // CPU-bound process - intensive computation
++        for (volatile int i = 0; i < 1000000000; i++) {
++          if (i % 100000000 == 0) {
++            // printf("Process %d working... (%d%%)\n", n, (i / 10000000));
++          }
++        }
++      }
++      
++      printf("Process %d finished\n", n);
++      exit(0);
++    }
++    delay(10000); // Small delay between forks
++  }
++  
++  // Wait for all children to complete
++  for (n = 0; n < NFORK; n++) {
++    wait(0);
++  }
++  
++  printf("All processes completed\n");
++  exit(0);
++}
+\ No newline at end of file
+diff --git a/user/user.h b/user/user.h
+index ac84de9..d1225a0 100644
+--- a/user/user.h
++++ b/user/user.h
+@@ -24,6 +24,8 @@ int getpid(void);
+ char* sys_sbrk(int,int);
+ int pause(int);
+ int uptime(void);
++int getreadcount(void);
++
+ 
+ // ulib.c
+ int stat(const char*, struct stat*);
+diff --git a/user/usys.c b/user/usys.c
+new file mode 100644
+index 0000000..a2b74fd
+--- /dev/null
++++ b/user/usys.c
+@@ -0,0 +1,9 @@
++#include "kernel/types.h"
++#include "user/user.h"
++#include "kernel/syscall.h"
++
++int
++getreadcount(void)
++{
++    return syscall(SYS_getreadcount);  // invoke syscall by number
++}
+diff --git a/user/usys.pl b/user/usys.pl
+index c5d4c3a..05223bf 100755
+--- a/user/usys.pl
++++ b/user/usys.pl
+@@ -42,3 +42,4 @@ entry("getpid");
+ entry("sbrk");
+ entry("pause");
+ entry("uptime");
++entry("getreadcount");
