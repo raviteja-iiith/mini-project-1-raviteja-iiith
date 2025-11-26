@@ -1,0 +1,125 @@
+{
+    "testcase": {
+        "section": "B.2",
+        "description": "Tests the 'reveal -l' flag to ensure it lists non-hidden items in a sorted, line-by-line format.",
+        "cmds": [
+            {
+                "expect_exit": false,
+                "cmd": "hop test",
+                "sequential_outputs": [],
+                "nonsequential_outputs": [],
+                "ignore_output": true,
+                "cwd_after": "~/test"
+            },
+            {
+                "expect_exit": false,
+                "cmd": "touch .hidden_file",
+                "sequential_outputs": [],
+                "nonsequential_outputs": [],
+                "ignore_output": true,
+                "cwd_after": null
+            },
+            {
+                "expect_exit": false,
+                "cmd": "reveal -l",
+                "sequential_outputs": [
+                    {
+                        "text": "file4.txt",
+                        "is_re": false,
+                        "negative_match": false
+                    },
+                    {
+                        "text": "file5.txt",
+                        "is_re": false,
+                        "negative_match": false
+                    },
+                    {
+                        "text": "folder1",
+                        "is_re": false,
+                        "negative_match": false
+                    },
+                    {
+                        "text": "folder2",
+                        "is_re": false,
+                        "negative_match": false
+                    },
+                    {
+                        "text": "folder3",
+                        "is_re": false,
+                        "negative_match": false
+                    }
+                ],
+                "nonsequential_outputs": [],
+                "ignore_output": false,
+                "cwd_after": null
+            }
+        ],
+        "timeout": 2.0,
+        "strict_prompt": false,
+        "requires_test_folder": true
+    },
+    "events": [
+        {
+            "time": "2025-11-19T22:54:43.615418+05:30",
+            "type": "output",
+            "details": "<osnuser@osntesting:~> "
+        },
+        {
+            "time": "2025-11-19T22:54:43.615766+05:30",
+            "type": "input",
+            "details": "GenericCmd(expect_exit=False, cmd='hop test', sequential_outputs=[], nonsequential_outputs=[], ignore_output=True, cwd_after='~/test')"
+        },
+        {
+            "time": "2025-11-19T22:54:43.667214+05:30",
+            "type": "output",
+            "details": "<osnuser@osntesting:~/test> "
+        },
+        {
+            "time": "2025-11-19T22:54:43.667490+05:30",
+            "type": "input",
+            "details": "GenericCmd(expect_exit=False, cmd='touch .hidden_file', sequential_outputs=[], nonsequential_outputs=[], ignore_output=True, cwd_after=None)"
+        },
+        {
+            "time": "2025-11-19T22:54:43.719831+05:30",
+            "type": "output",
+            "details": "<osnuser@osntesting:~/test> "
+        },
+        {
+            "time": "2025-11-19T22:54:43.720136+05:30",
+            "type": "input",
+            "details": "GenericCmd(expect_exit=False, cmd='reveal -l', sequential_outputs=[Line(text='file4.txt', is_re=False, negative_match=False), Line(text='file5.txt', is_re=False, negative_match=False), Line(text='folder1', is_re=False, negative_match=False), Line(text='folder2', is_re=False, negative_match=False), Line(text='folder3', is_re=False, negative_match=False)], nonsequential_outputs=[], ignore_output=False, cwd_after=None)"
+        },
+        {
+            "time": "2025-11-19T22:54:43.771664+05:30",
+            "type": "output",
+            "details": "file4.txt"
+        },
+        {
+            "time": "2025-11-19T22:54:43.772130+05:30",
+            "type": "output",
+            "details": "file5.txt"
+        },
+        {
+            "time": "2025-11-19T22:54:43.772394+05:30",
+            "type": "output",
+            "details": "folder1"
+        },
+        {
+            "time": "2025-11-19T22:54:43.772649+05:30",
+            "type": "output",
+            "details": "folder2"
+        },
+        {
+            "time": "2025-11-19T22:54:43.772849+05:30",
+            "type": "output",
+            "details": "folder3"
+        },
+        {
+            "time": "2025-11-19T22:54:43.773114+05:30",
+            "type": "output",
+            "details": "<osnuser@osntesting:~/test> "
+        }
+    ],
+    "raw_log": "##### START RAW OUTPUT #####\n<osnuser@osntesting:~> hop test\n<osnuser@osntesting:~/test> touch .hidden_file\n<osnuser@osntesting:~/test> reveal -l\nfile4.txt\r\nfile5.txt\r\nfolder1\r\nfolder2\r\nfolder3\r\n<osnuser@osntesting:~/test> ",
+    "py_log": "2025-11-19 22:54:42,868 - tester.6519dd69-cc82-43d9-bb61-877988b411c2 - INFO - Spawned child:\n    <pexpect.pty_spawn.spawn object at 0x78f014e5b500>\n    command: /usr/bin/docker\n    args: [b'/usr/bin/docker', b'run', b'--name', b'tester_68c60a8c13fe48e2ad119ca7a7c9633d', b'-i', b'-t', b'--rm', b'--init', b'-h', b'osntesting', b'-v', b'/tmp/tmpte9cgmil:/app', b'-w', b'/app', b'shell_tester:latest', b'/app/shell.out']\n    buffer (last 100 chars): ''\n    before (last 100 chars): ''\n    after: None\n    match: None\n    match_index: None\n    exitstatus: None\n    flag_eof: False\n    pid: 2387687\n    child_fd: 81\n    closed: False\n    timeout: 2.0\n    delimiter: <class 'pexpect.exceptions.EOF'>\n    logfile: <tester.FlexibleIO object at 0x78f014e2aa40>\n    logfile_read: None\n    logfile_send: None\n    maxread: 2000\n    ignorecase: False\n    searchwindowsize: None\n    delaybeforesend: 0.05\n    delayafterclose: 0.1\n    delayafterterminate: 0.1\n2025-11-19 22:54:43,615 - tester.6519dd69-cc82-43d9-bb61-877988b411c2 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-19T22:54:43.615418+05:30\",\n        \"type\": \"output\",\n        \"details\": \"<osnuser@osntesting:~> \"\n    }\n2025-11-19 22:54:43,615 - tester.6519dd69-cc82-43d9-bb61-877988b411c2 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-19T22:54:43.615766+05:30\",\n        \"type\": \"input\",\n        \"details\": \"GenericCmd(expect_exit=False, cmd='hop test', sequential_outputs=[], nonsequential_outputs=[], ignore_output=True, cwd_after='~/test')\"\n    }\n2025-11-19 22:54:43,667 - tester.6519dd69-cc82-43d9-bb61-877988b411c2 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-19T22:54:43.667214+05:30\",\n        \"type\": \"output\",\n        \"details\": \"<osnuser@osntesting:~/test> \"\n    }\n2025-11-19 22:54:43,667 - tester.6519dd69-cc82-43d9-bb61-877988b411c2 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-19T22:54:43.667490+05:30\",\n        \"type\": \"input\",\n        \"details\": \"GenericCmd(expect_exit=False, cmd='touch .hidden_file', sequential_outputs=[], nonsequential_outputs=[], ignore_output=True, cwd_after=None)\"\n    }\n2025-11-19 22:54:43,719 - tester.6519dd69-cc82-43d9-bb61-877988b411c2 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-19T22:54:43.719831+05:30\",\n        \"type\": \"output\",\n        \"details\": \"<osnuser@osntesting:~/test> \"\n    }\n2025-11-19 22:54:43,720 - tester.6519dd69-cc82-43d9-bb61-877988b411c2 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-19T22:54:43.720136+05:30\",\n        \"type\": \"input\",\n        \"details\": \"GenericCmd(expect_exit=False, cmd='reveal -l', sequential_outputs=[Line(text='file4.txt', is_re=False, negative_match=False), Line(text='file5.txt', is_re=False, negative_match=False), Line(text='folder1', is_re=False, negative_match=False), Line(text='folder2', is_re=False, negative_match=False), Line(text='folder3', is_re=False, negative_match=False)], nonsequential_outputs=[], ignore_output=False, cwd_after=None)\"\n    }\n2025-11-19 22:54:43,771 - tester.6519dd69-cc82-43d9-bb61-877988b411c2 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-19T22:54:43.771664+05:30\",\n        \"type\": \"output\",\n        \"details\": \"file4.txt\"\n    }\n2025-11-19 22:54:43,772 - tester.6519dd69-cc82-43d9-bb61-877988b411c2 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-19T22:54:43.772130+05:30\",\n        \"type\": \"output\",\n        \"details\": \"file5.txt\"\n    }\n2025-11-19 22:54:43,772 - tester.6519dd69-cc82-43d9-bb61-877988b411c2 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-19T22:54:43.772394+05:30\",\n        \"type\": \"output\",\n        \"details\": \"folder1\"\n    }\n2025-11-19 22:54:43,772 - tester.6519dd69-cc82-43d9-bb61-877988b411c2 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-19T22:54:43.772649+05:30\",\n        \"type\": \"output\",\n        \"details\": \"folder2\"\n    }\n2025-11-19 22:54:43,772 - tester.6519dd69-cc82-43d9-bb61-877988b411c2 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-19T22:54:43.772849+05:30\",\n        \"type\": \"output\",\n        \"details\": \"folder3\"\n    }\n2025-11-19 22:54:43,773 - tester.6519dd69-cc82-43d9-bb61-877988b411c2 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-19T22:54:43.773114+05:30\",\n        \"type\": \"output\",\n        \"details\": \"<osnuser@osntesting:~/test> \"\n    }\n2025-11-19 22:54:44,493 - tester.6519dd69-cc82-43d9-bb61-877988b411c2 - WARNING - Failed to remove container tester_68c60a8c13fe48e2ad119ca7a7c9633d: 409 Client Error for http+docker://localhost/v1.51/containers/a1f060e1e8a8df627087b93853d053d6d6d9a4f125c01e7b356fee27ee2225d8?v=False&link=False&force=True: Conflict (\"removal of container a1f060e1e8a8df627087b93853d053d6d6d9a4f125c01e7b356fee27ee2225d8 is already in progress\")\n2025-11-19 22:54:44,493 - tester.6519dd69-cc82-43d9-bb61-877988b411c2 - INFO - Finished running testcase. Child info at exit:\n    <pexpect.pty_spawn.spawn object at 0x78f014e5b500>\n    command: /usr/bin/docker\n    args: [b'/usr/bin/docker', b'run', b'--name', b'tester_68c60a8c13fe48e2ad119ca7a7c9633d', b'-i', b'-t', b'--rm', b'--init', b'-h', b'osntesting', b'-v', b'/tmp/tmpte9cgmil:/app', b'-w', b'/app', b'shell_tester:latest', b'/app/shell.out']\n    buffer (last 100 chars): ''\n    before (last 100 chars): ''\n    after: '<osnuser@osntesting:~/test> '\n    match: <re.Match object; span=(0, 28), match='<osnuser@osntesting:~/test> '>\n    match_index: 0\n    exitstatus: None\n    flag_eof: False\n    pid: 2387687\n    child_fd: -1\n    closed: True\n    timeout: 2.0\n    delimiter: <class 'pexpect.exceptions.EOF'>\n    logfile: <tester.FlexibleIO object at 0x78f014e2aa40>\n    logfile_read: None\n    logfile_send: None\n    maxread: 2000\n    ignorecase: False\n    searchwindowsize: None\n    delaybeforesend: 0.05\n    delayafterclose: 0.1\n    delayafterterminate: 0.1\n2025-11-19 22:54:44,493 - tester.6519dd69-cc82-43d9-bb61-877988b411c2 - INFO - Cleaned up temp_dir: /tmp/tmpte9cgmil\n"
+}
