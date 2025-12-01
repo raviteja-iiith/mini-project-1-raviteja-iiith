@@ -1,0 +1,119 @@
+{
+    "testcase": {
+        "section": "E.4",
+        "description": "Tests that 'bg' command resumes a stopped job in the background.",
+        "cmds": [
+            {
+                "expect_exit": false,
+                "skip_prompt_check": true,
+                "cmd": "sleep 5",
+                "sequential_outputs": [],
+                "nonsequential_outputs": [],
+                "ignore_output": false,
+                "cwd_after": null
+            },
+            {
+                "expect_exit": false,
+                "skip_prompt_check": false,
+                "code": "z",
+                "output": {
+                    "text": "\\\\[1\\\\] Stopped (sleep|sleep\\\\s5)",
+                    "is_re": true,
+                    "negative_match": false
+                }
+            },
+            {
+                "expect_exit": false,
+                "skip_prompt_check": false,
+                "cmd": "bg 1",
+                "sequential_outputs": [
+                    {
+                        "text": "\\\\[1\\\\] (sleep|sleep\\\\s5)",
+                        "is_re": true,
+                        "negative_match": false
+                    }
+                ],
+                "nonsequential_outputs": [],
+                "ignore_output": false,
+                "cwd_after": null
+            },
+            {
+                "expect_exit": false,
+                "skip_prompt_check": false,
+                "cmd": "activities",
+                "sequential_outputs": [
+                    {
+                        "text": "\\\\[\\\\d+\\\\] : (sleep|sleep\\\\s5) - Running",
+                        "is_re": true,
+                        "negative_match": false
+                    }
+                ],
+                "nonsequential_outputs": [],
+                "ignore_output": false,
+                "cwd_after": null
+            }
+        ],
+        "timeout": 2.0,
+        "strict_prompt": false,
+        "requires_test_folder": false
+    },
+    "events": [
+        {
+            "time": "2025-11-30T15:16:15.934468+05:30",
+            "type": "output",
+            "details": "<osnuser@osntesting:~> "
+        },
+        {
+            "time": "2025-11-30T15:16:15.934616+05:30",
+            "type": "input",
+            "details": "GenericCmd(expect_exit=False, skip_prompt_check=True, cmd='sleep 5', sequential_outputs=[], nonsequential_outputs=[], ignore_output=False, cwd_after=None)"
+        },
+        {
+            "time": "2025-11-30T15:16:15.984941+05:30",
+            "type": "input",
+            "details": "ControlSignal(expect_exit=False, skip_prompt_check=False, code='z', output=Line(text='\\\\\\\\[1\\\\\\\\] Stopped (sleep|sleep\\\\\\\\s5)', is_re=True, negative_match=False))"
+        },
+        {
+            "time": "2025-11-30T15:16:16.012079+05:30",
+            "type": "output",
+            "details": "[1] Stopped sleep 5"
+        },
+        {
+            "time": "2025-11-30T15:16:16.012346+05:30",
+            "type": "output",
+            "details": "<osnuser@osntesting:~> "
+        },
+        {
+            "time": "2025-11-30T15:16:16.012615+05:30",
+            "type": "input",
+            "details": "GenericCmd(expect_exit=False, skip_prompt_check=False, cmd='bg 1', sequential_outputs=[Line(text='\\\\\\\\[1\\\\\\\\] (sleep|sleep\\\\\\\\s5)', is_re=True, negative_match=False)], nonsequential_outputs=[], ignore_output=False, cwd_after=None)"
+        },
+        {
+            "time": "2025-11-30T15:16:16.064305+05:30",
+            "type": "output",
+            "details": "[1] sleep 5 &"
+        },
+        {
+            "time": "2025-11-30T15:16:16.064731+05:30",
+            "type": "output",
+            "details": "<osnuser@osntesting:~> "
+        },
+        {
+            "time": "2025-11-30T15:16:16.065019+05:30",
+            "type": "input",
+            "details": "GenericCmd(expect_exit=False, skip_prompt_check=False, cmd='activities', sequential_outputs=[Line(text='\\\\\\\\[\\\\\\\\d+\\\\\\\\] : (sleep|sleep\\\\\\\\s5) - Running', is_re=True, negative_match=False)], nonsequential_outputs=[], ignore_output=False, cwd_after=None)"
+        },
+        {
+            "time": "2025-11-30T15:16:16.117283+05:30",
+            "type": "output",
+            "details": "[28] : sleep 5 - Running"
+        },
+        {
+            "time": "2025-11-30T15:16:16.117711+05:30",
+            "type": "output",
+            "details": "<osnuser@osntesting:~> "
+        }
+    ],
+    "raw_log": "##### START RAW OUTPUT #####\n<osnuser@osntesting:~> sleep 5\n\r\n[1] Stopped sleep 5\r\n<osnuser@osntesting:~> bg 1\n[1] sleep 5 &\r\n<osnuser@osntesting:~> activities\n[28] : sleep 5 - Running\r\n<osnuser@osntesting:~> ",
+    "py_log": "2025-11-30 15:16:15,373 - tester.2e29d376-d40a-4cb5-a36a-6d6a83147b74 - INFO - Spawned child:\n    <pexpect.pty_spawn.spawn object at 0x70b03d639700>\n    command: /usr/bin/docker\n    args: [b'/usr/bin/docker', b'run', b'--name', b'tester_1b4213e3bebf49f1bfacc63d2f32237b', b'-i', b'-t', b'--rm', b'--init', b'-h', b'osntesting', b'-v', b'/tmp/tmp0wul7kkj:/app', b'-w', b'/app', b'shell_tester:latest', b'/app/shell.out']\n    buffer (last 100 chars): ''\n    before (last 100 chars): ''\n    after: None\n    match: None\n    match_index: None\n    exitstatus: None\n    flag_eof: False\n    pid: 1308089\n    child_fd: 129\n    closed: False\n    timeout: 2.0\n    delimiter: <class 'pexpect.exceptions.EOF'>\n    logfile: <tester.FlexibleIO object at 0x70b0543141c0>\n    logfile_read: None\n    logfile_send: None\n    maxread: 2000\n    ignorecase: False\n    searchwindowsize: None\n    delaybeforesend: 0.05\n    delayafterclose: 0.1\n    delayafterterminate: 0.1\n2025-11-30 15:16:15,934 - tester.2e29d376-d40a-4cb5-a36a-6d6a83147b74 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T15:16:15.934468+05:30\",\n        \"type\": \"output\",\n        \"details\": \"<osnuser@osntesting:~> \"\n    }\n2025-11-30 15:16:15,934 - tester.2e29d376-d40a-4cb5-a36a-6d6a83147b74 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T15:16:15.934616+05:30\",\n        \"type\": \"input\",\n        \"details\": \"GenericCmd(expect_exit=False, skip_prompt_check=True, cmd='sleep 5', sequential_outputs=[], nonsequential_outputs=[], ignore_output=False, cwd_after=None)\"\n    }\n2025-11-30 15:16:15,985 - tester.2e29d376-d40a-4cb5-a36a-6d6a83147b74 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T15:16:15.984941+05:30\",\n        \"type\": \"input\",\n        \"details\": \"ControlSignal(expect_exit=False, skip_prompt_check=False, code='z', output=Line(text='\\\\\\\\\\\\\\\\[1\\\\\\\\\\\\\\\\] Stopped (sleep|sleep\\\\\\\\\\\\\\\\s5)', is_re=True, negative_match=False))\"\n    }\n2025-11-30 15:16:16,010 - tester.2e29d376-d40a-4cb5-a36a-6d6a83147b74 - DEBUG - Sent SIGTSTP to container tester_1b4213e3bebf49f1bfacc63d2f32237b\n2025-11-30 15:16:16,012 - tester.2e29d376-d40a-4cb5-a36a-6d6a83147b74 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T15:16:16.012079+05:30\",\n        \"type\": \"output\",\n        \"details\": \"[1] Stopped sleep 5\"\n    }\n2025-11-30 15:16:16,012 - tester.2e29d376-d40a-4cb5-a36a-6d6a83147b74 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T15:16:16.012346+05:30\",\n        \"type\": \"output\",\n        \"details\": \"<osnuser@osntesting:~> \"\n    }\n2025-11-30 15:16:16,012 - tester.2e29d376-d40a-4cb5-a36a-6d6a83147b74 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T15:16:16.012615+05:30\",\n        \"type\": \"input\",\n        \"details\": \"GenericCmd(expect_exit=False, skip_prompt_check=False, cmd='bg 1', sequential_outputs=[Line(text='\\\\\\\\\\\\\\\\[1\\\\\\\\\\\\\\\\] (sleep|sleep\\\\\\\\\\\\\\\\s5)', is_re=True, negative_match=False)], nonsequential_outputs=[], ignore_output=False, cwd_after=None)\"\n    }\n2025-11-30 15:16:16,064 - tester.2e29d376-d40a-4cb5-a36a-6d6a83147b74 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T15:16:16.064305+05:30\",\n        \"type\": \"output\",\n        \"details\": \"[1] sleep 5 &\"\n    }\n2025-11-30 15:16:16,064 - tester.2e29d376-d40a-4cb5-a36a-6d6a83147b74 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T15:16:16.064731+05:30\",\n        \"type\": \"output\",\n        \"details\": \"<osnuser@osntesting:~> \"\n    }\n2025-11-30 15:16:16,065 - tester.2e29d376-d40a-4cb5-a36a-6d6a83147b74 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T15:16:16.065019+05:30\",\n        \"type\": \"input\",\n        \"details\": \"GenericCmd(expect_exit=False, skip_prompt_check=False, cmd='activities', sequential_outputs=[Line(text='\\\\\\\\\\\\\\\\[\\\\\\\\\\\\\\\\d+\\\\\\\\\\\\\\\\] : (sleep|sleep\\\\\\\\\\\\\\\\s5) - Running', is_re=True, negative_match=False)], nonsequential_outputs=[], ignore_output=False, cwd_after=None)\"\n    }\n2025-11-30 15:16:16,117 - tester.2e29d376-d40a-4cb5-a36a-6d6a83147b74 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T15:16:16.117283+05:30\",\n        \"type\": \"output\",\n        \"details\": \"[28] : sleep 5 - Running\"\n    }\n2025-11-30 15:16:16,117 - tester.2e29d376-d40a-4cb5-a36a-6d6a83147b74 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T15:16:16.117711+05:30\",\n        \"type\": \"output\",\n        \"details\": \"<osnuser@osntesting:~> \"\n    }\n2025-11-30 15:16:16,630 - tester.2e29d376-d40a-4cb5-a36a-6d6a83147b74 - INFO - Finished running testcase. Child info at exit:\n    <pexpect.pty_spawn.spawn object at 0x70b03d639700>\n    command: /usr/bin/docker\n    args: [b'/usr/bin/docker', b'run', b'--name', b'tester_1b4213e3bebf49f1bfacc63d2f32237b', b'-i', b'-t', b'--rm', b'--init', b'-h', b'osntesting', b'-v', b'/tmp/tmp0wul7kkj:/app', b'-w', b'/app', b'shell_tester:latest', b'/app/shell.out']\n    buffer (last 100 chars): ''\n    before (last 100 chars): ''\n    after: '<osnuser@osntesting:~> '\n    match: <re.Match object; span=(0, 23), match='<osnuser@osntesting:~> '>\n    match_index: 0\n    exitstatus: None\n    flag_eof: False\n    pid: 1308089\n    child_fd: -1\n    closed: True\n    timeout: 2.0\n    delimiter: <class 'pexpect.exceptions.EOF'>\n    logfile: <tester.FlexibleIO object at 0x70b0543141c0>\n    logfile_read: None\n    logfile_send: None\n    maxread: 2000\n    ignorecase: False\n    searchwindowsize: None\n    delaybeforesend: 0.05\n    delayafterclose: 0.1\n    delayafterterminate: 0.1\n2025-11-30 15:16:16,631 - tester.2e29d376-d40a-4cb5-a36a-6d6a83147b74 - INFO - Cleaned up temp_dir: /tmp/tmp0wul7kkj\n"
+}

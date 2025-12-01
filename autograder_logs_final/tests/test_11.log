@@ -1,0 +1,130 @@
+{
+    "testcase": {
+        "section": "A.3",
+        "description": "Tests a long, valid chain of sequential commands ending in a background operator.",
+        "cmds": [
+            {
+                "expect_exit": false,
+                "skip_prompt_check": false,
+                "cmd": "a;b;c;d;e;f;g;h;i;j;k;l;m;n;o;p &",
+                "sequential_outputs": [],
+                "nonsequential_outputs": [
+                    {
+                        "text": "Invalid Syntax!",
+                        "is_re": false,
+                        "negative_match": true
+                    }
+                ],
+                "ignore_output": true,
+                "cwd_after": null
+            }
+        ],
+        "timeout": 2.0,
+        "strict_prompt": false,
+        "requires_test_folder": false
+    },
+    "events": [
+        {
+            "time": "2025-11-30T05:54:51.645532+05:30",
+            "type": "output",
+            "details": "<osnuser@osntesting:~> "
+        },
+        {
+            "time": "2025-11-30T05:54:51.645780+05:30",
+            "type": "input",
+            "details": "GenericCmd(expect_exit=False, skip_prompt_check=False, cmd='a;b;c;d;e;f;g;h;i;j;k;l;m;n;o;p &', sequential_outputs=[], nonsequential_outputs=[Line(text='Invalid Syntax!', is_re=False, negative_match=True)], ignore_output=True, cwd_after=None)"
+        },
+        {
+            "time": "2025-11-30T05:54:51.697238+05:30",
+            "type": "output",
+            "details": "Command not found!"
+        },
+        {
+            "time": "2025-11-30T05:54:51.697600+05:30",
+            "type": "output",
+            "details": "Command not found!"
+        },
+        {
+            "time": "2025-11-30T05:54:51.697679+05:30",
+            "type": "output",
+            "details": "Command not found!"
+        },
+        {
+            "time": "2025-11-30T05:54:51.698094+05:30",
+            "type": "output",
+            "details": "Command not found!"
+        },
+        {
+            "time": "2025-11-30T05:54:51.698573+05:30",
+            "type": "output",
+            "details": "Command not found!"
+        },
+        {
+            "time": "2025-11-30T05:54:51.699255+05:30",
+            "type": "output",
+            "details": "Command not found!"
+        },
+        {
+            "time": "2025-11-30T05:54:51.699565+05:30",
+            "type": "output",
+            "details": "Command not found!"
+        },
+        {
+            "time": "2025-11-30T05:54:51.700045+05:30",
+            "type": "output",
+            "details": "Command not found!"
+        },
+        {
+            "time": "2025-11-30T05:54:51.700619+05:30",
+            "type": "output",
+            "details": "Command not found!"
+        },
+        {
+            "time": "2025-11-30T05:54:51.700949+05:30",
+            "type": "output",
+            "details": "Command not found!"
+        },
+        {
+            "time": "2025-11-30T05:54:51.701499+05:30",
+            "type": "output",
+            "details": "Command not found!"
+        },
+        {
+            "time": "2025-11-30T05:54:51.701760+05:30",
+            "type": "output",
+            "details": "Command not found!"
+        },
+        {
+            "time": "2025-11-30T05:54:51.701927+05:30",
+            "type": "output",
+            "details": "Command not found!"
+        },
+        {
+            "time": "2025-11-30T05:54:51.702335+05:30",
+            "type": "output",
+            "details": "Command not found!"
+        },
+        {
+            "time": "2025-11-30T05:54:51.702571+05:30",
+            "type": "output",
+            "details": "Command not found!"
+        },
+        {
+            "time": "2025-11-30T05:54:51.702758+05:30",
+            "type": "output",
+            "details": "[1] 43"
+        },
+        {
+            "time": "2025-11-30T05:54:51.702931+05:30",
+            "type": "output",
+            "details": "Command not found!"
+        },
+        {
+            "time": "2025-11-30T05:54:51.703114+05:30",
+            "type": "output",
+            "details": "<osnuser@osntesting:~> "
+        }
+    ],
+    "raw_log": "##### START RAW OUTPUT #####\n<osnuser@osntesting:~> a;b;c;d;e;f;g;h;i;j;k;l;m;n;o;p &\nCommand not found!\r\nCommand not found!\r\nCommand not found!\r\nCommand not found!\r\nCommand not found!\r\nCommand not found!\r\nCommand not found!\r\nCommand not found!\r\nCommand not found!\r\nCommand not found!\r\nCommand not found!\r\nCommand not found!\r\nCommand not found!\r\nCommand not found!\r\nCommand not found!\r\n[1] 43\r\nCommand not found!\r\n<osnuser@osntesting:~> ",
+    "py_log": "2025-11-30 05:54:51,219 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - INFO - Spawned child:\n    <pexpect.pty_spawn.spawn object at 0x7984fa78fec0>\n    command: /usr/bin/docker\n    args: [b'/usr/bin/docker', b'run', b'--name', b'tester_08be6ee104384cd58f8b892041ad6461', b'-i', b'-t', b'--rm', b'--init', b'-h', b'osntesting', b'-v', b'/tmp/tmp_y7ns161:/app', b'-w', b'/app', b'shell_tester:latest', b'/app/shell.out']\n    buffer (last 100 chars): ''\n    before (last 100 chars): ''\n    after: None\n    match: None\n    match_index: None\n    exitstatus: None\n    flag_eof: False\n    pid: 4168720\n    child_fd: 92\n    closed: False\n    timeout: 2.0\n    delimiter: <class 'pexpect.exceptions.EOF'>\n    logfile: <tester.FlexibleIO object at 0x79851bf23040>\n    logfile_read: None\n    logfile_send: None\n    maxread: 2000\n    ignorecase: False\n    searchwindowsize: None\n    delaybeforesend: 0.05\n    delayafterclose: 0.1\n    delayafterterminate: 0.1\n2025-11-30 05:54:51,645 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:54:51.645532+05:30\",\n        \"type\": \"output\",\n        \"details\": \"<osnuser@osntesting:~> \"\n    }\n2025-11-30 05:54:51,645 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:54:51.645780+05:30\",\n        \"type\": \"input\",\n        \"details\": \"GenericCmd(expect_exit=False, skip_prompt_check=False, cmd='a;b;c;d;e;f;g;h;i;j;k;l;m;n;o;p &', sequential_outputs=[], nonsequential_outputs=[Line(text='Invalid Syntax!', is_re=False, negative_match=True)], ignore_output=True, cwd_after=None)\"\n    }\n2025-11-30 05:54:51,697 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:54:51.697238+05:30\",\n        \"type\": \"output\",\n        \"details\": \"Command not found!\"\n    }\n2025-11-30 05:54:51,697 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:54:51.697600+05:30\",\n        \"type\": \"output\",\n        \"details\": \"Command not found!\"\n    }\n2025-11-30 05:54:51,697 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:54:51.697679+05:30\",\n        \"type\": \"output\",\n        \"details\": \"Command not found!\"\n    }\n2025-11-30 05:54:51,698 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:54:51.698094+05:30\",\n        \"type\": \"output\",\n        \"details\": \"Command not found!\"\n    }\n2025-11-30 05:54:51,698 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:54:51.698573+05:30\",\n        \"type\": \"output\",\n        \"details\": \"Command not found!\"\n    }\n2025-11-30 05:54:51,699 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:54:51.699255+05:30\",\n        \"type\": \"output\",\n        \"details\": \"Command not found!\"\n    }\n2025-11-30 05:54:51,699 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:54:51.699565+05:30\",\n        \"type\": \"output\",\n        \"details\": \"Command not found!\"\n    }\n2025-11-30 05:54:51,700 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:54:51.700045+05:30\",\n        \"type\": \"output\",\n        \"details\": \"Command not found!\"\n    }\n2025-11-30 05:54:51,700 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:54:51.700619+05:30\",\n        \"type\": \"output\",\n        \"details\": \"Command not found!\"\n    }\n2025-11-30 05:54:51,701 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:54:51.700949+05:30\",\n        \"type\": \"output\",\n        \"details\": \"Command not found!\"\n    }\n2025-11-30 05:54:51,701 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:54:51.701499+05:30\",\n        \"type\": \"output\",\n        \"details\": \"Command not found!\"\n    }\n2025-11-30 05:54:51,701 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:54:51.701760+05:30\",\n        \"type\": \"output\",\n        \"details\": \"Command not found!\"\n    }\n2025-11-30 05:54:51,701 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:54:51.701927+05:30\",\n        \"type\": \"output\",\n        \"details\": \"Command not found!\"\n    }\n2025-11-30 05:54:51,702 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:54:51.702335+05:30\",\n        \"type\": \"output\",\n        \"details\": \"Command not found!\"\n    }\n2025-11-30 05:54:51,702 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:54:51.702571+05:30\",\n        \"type\": \"output\",\n        \"details\": \"Command not found!\"\n    }\n2025-11-30 05:54:51,702 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:54:51.702758+05:30\",\n        \"type\": \"output\",\n        \"details\": \"[1] 43\"\n    }\n2025-11-30 05:54:51,702 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:54:51.702931+05:30\",\n        \"type\": \"output\",\n        \"details\": \"Command not found!\"\n    }\n2025-11-30 05:54:51,703 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:54:51.703114+05:30\",\n        \"type\": \"output\",\n        \"details\": \"<osnuser@osntesting:~> \"\n    }\n2025-11-30 05:54:52,107 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - INFO - Finished running testcase. Child info at exit:\n    <pexpect.pty_spawn.spawn object at 0x7984fa78fec0>\n    command: /usr/bin/docker\n    args: [b'/usr/bin/docker', b'run', b'--name', b'tester_08be6ee104384cd58f8b892041ad6461', b'-i', b'-t', b'--rm', b'--init', b'-h', b'osntesting', b'-v', b'/tmp/tmp_y7ns161:/app', b'-w', b'/app', b'shell_tester:latest', b'/app/shell.out']\n    buffer (last 100 chars): ''\n    before (last 100 chars): ''\n    after: '<osnuser@osntesting:~> '\n    match: <re.Match object; span=(0, 23), match='<osnuser@osntesting:~> '>\n    match_index: 0\n    exitstatus: 129\n    flag_eof: False\n    pid: 4168720\n    child_fd: -1\n    closed: True\n    timeout: 2.0\n    delimiter: <class 'pexpect.exceptions.EOF'>\n    logfile: <tester.FlexibleIO object at 0x79851bf23040>\n    logfile_read: None\n    logfile_send: None\n    maxread: 2000\n    ignorecase: False\n    searchwindowsize: None\n    delaybeforesend: 0.05\n    delayafterclose: 0.1\n    delayafterterminate: 0.1\n2025-11-30 05:54:52,107 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - INFO - Cleaned up temp_dir: /tmp/tmp_y7ns161\n"
+}

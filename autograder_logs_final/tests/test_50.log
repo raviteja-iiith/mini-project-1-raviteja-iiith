@@ -1,0 +1,87 @@
+{
+    "testcase": {
+        "section": "B.2",
+        "description": "Tests reveal on an empty directory, both with and without the -a flag.",
+        "cmds": [
+            {
+                "expect_exit": false,
+                "skip_prompt_check": false,
+                "cmd": "mkdir /app/test/empty_dir",
+                "sequential_outputs": [],
+                "nonsequential_outputs": [],
+                "ignore_output": false,
+                "cwd_after": null
+            },
+            {
+                "expect_exit": false,
+                "skip_prompt_check": false,
+                "cmd": "reveal empty_dir",
+                "sequential_outputs": [],
+                "nonsequential_outputs": [],
+                "ignore_output": false,
+                "cwd_after": null
+            },
+            {
+                "expect_exit": false,
+                "skip_prompt_check": false,
+                "cmd": "reveal -a empty_dir",
+                "sequential_outputs": [],
+                "nonsequential_outputs": [],
+                "ignore_output": false,
+                "cwd_after": null
+            }
+        ],
+        "timeout": 2.0,
+        "strict_prompt": false,
+        "requires_test_folder": true
+    },
+    "events": [
+        {
+            "time": "2025-11-30T05:55:43.591716+05:30",
+            "type": "output",
+            "details": "<osnuser@osntesting:~> "
+        },
+        {
+            "time": "2025-11-30T05:55:43.592339+05:30",
+            "type": "input",
+            "details": "GenericCmd(expect_exit=False, skip_prompt_check=False, cmd='mkdir /app/test/empty_dir', sequential_outputs=[], nonsequential_outputs=[], ignore_output=False, cwd_after=None)"
+        },
+        {
+            "time": "2025-11-30T05:55:43.644896+05:30",
+            "type": "output",
+            "details": "<osnuser@osntesting:~> "
+        },
+        {
+            "time": "2025-11-30T05:55:43.645106+05:30",
+            "type": "input",
+            "details": "GenericCmd(expect_exit=False, skip_prompt_check=False, cmd='reveal empty_dir', sequential_outputs=[], nonsequential_outputs=[], ignore_output=False, cwd_after=None)"
+        },
+        {
+            "time": "2025-11-30T05:55:43.696187+05:30",
+            "type": "output",
+            "details": "No such directory!"
+        },
+        {
+            "time": "2025-11-30T05:55:43.696437+05:30",
+            "type": "output",
+            "details": "<osnuser@osntesting:~> "
+        },
+        {
+            "time": "2025-11-30T05:55:43.696580+05:30",
+            "type": "input",
+            "details": "GenericCmd(expect_exit=False, skip_prompt_check=False, cmd='reveal -a empty_dir', sequential_outputs=[], nonsequential_outputs=[], ignore_output=False, cwd_after=None)"
+        },
+        {
+            "time": "2025-11-30T05:55:43.750547+05:30",
+            "type": "output",
+            "details": "No such directory!"
+        },
+        {
+            "time": "2025-11-30T05:55:43.752023+05:30",
+            "type": "output",
+            "details": "<osnuser@osntesting:~> "
+        }
+    ],
+    "raw_log": "##### START RAW OUTPUT #####\n<osnuser@osntesting:~> mkdir /app/test/empty_dir\n<osnuser@osntesting:~> reveal empty_dir\nNo such directory!\r\n<osnuser@osntesting:~> reveal -a empty_dir\nNo such directory!\r\n<osnuser@osntesting:~> ",
+    "py_log": "2025-11-30 05:55:42,766 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - INFO - Spawned child:\n    <pexpect.pty_spawn.spawn object at 0x7984facd5e80>\n    command: /usr/bin/docker\n    args: [b'/usr/bin/docker', b'run', b'--name', b'tester_596ed0d8c4bb437c86f2011b99b084c9', b'-i', b'-t', b'--rm', b'--init', b'-h', b'osntesting', b'-v', b'/tmp/tmpxfd8hguh:/app', b'-w', b'/app', b'shell_tester:latest', b'/app/shell.out']\n    buffer (last 100 chars): ''\n    before (last 100 chars): ''\n    after: None\n    match: None\n    match_index: None\n    exitstatus: None\n    flag_eof: False\n    pid: 20846\n    child_fd: 213\n    closed: False\n    timeout: 2.0\n    delimiter: <class 'pexpect.exceptions.EOF'>\n    logfile: <tester.FlexibleIO object at 0x798518643a00>\n    logfile_read: None\n    logfile_send: None\n    maxread: 2000\n    ignorecase: False\n    searchwindowsize: None\n    delaybeforesend: 0.05\n    delayafterclose: 0.1\n    delayafterterminate: 0.1\n2025-11-30 05:55:43,591 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:55:43.591716+05:30\",\n        \"type\": \"output\",\n        \"details\": \"<osnuser@osntesting:~> \"\n    }\n2025-11-30 05:55:43,592 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:55:43.592339+05:30\",\n        \"type\": \"input\",\n        \"details\": \"GenericCmd(expect_exit=False, skip_prompt_check=False, cmd='mkdir /app/test/empty_dir', sequential_outputs=[], nonsequential_outputs=[], ignore_output=False, cwd_after=None)\"\n    }\n2025-11-30 05:55:43,644 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:55:43.644896+05:30\",\n        \"type\": \"output\",\n        \"details\": \"<osnuser@osntesting:~> \"\n    }\n2025-11-30 05:55:43,645 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:55:43.645106+05:30\",\n        \"type\": \"input\",\n        \"details\": \"GenericCmd(expect_exit=False, skip_prompt_check=False, cmd='reveal empty_dir', sequential_outputs=[], nonsequential_outputs=[], ignore_output=False, cwd_after=None)\"\n    }\n2025-11-30 05:55:43,696 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:55:43.696187+05:30\",\n        \"type\": \"output\",\n        \"details\": \"No such directory!\"\n    }\n2025-11-30 05:55:43,696 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:55:43.696437+05:30\",\n        \"type\": \"output\",\n        \"details\": \"<osnuser@osntesting:~> \"\n    }\n2025-11-30 05:55:43,696 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:55:43.696580+05:30\",\n        \"type\": \"input\",\n        \"details\": \"GenericCmd(expect_exit=False, skip_prompt_check=False, cmd='reveal -a empty_dir', sequential_outputs=[], nonsequential_outputs=[], ignore_output=False, cwd_after=None)\"\n    }\n2025-11-30 05:55:43,751 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:55:43.750547+05:30\",\n        \"type\": \"output\",\n        \"details\": \"No such directory!\"\n    }\n2025-11-30 05:55:43,752 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - DEBUG - Received event:\n    {\n        \"time\": \"2025-11-30T05:55:43.752023+05:30\",\n        \"type\": \"output\",\n        \"details\": \"<osnuser@osntesting:~> \"\n    }\n2025-11-30 05:55:44,301 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - WARNING - Failed to remove container tester_596ed0d8c4bb437c86f2011b99b084c9: 409 Client Error for http+docker://localhost/v1.51/containers/8e7eb041b800f5a9d4869ac027e950a2892cd13efd0181a282e65b15a82e46eb?v=False&link=False&force=True: Conflict (\"removal of container 8e7eb041b800f5a9d4869ac027e950a2892cd13efd0181a282e65b15a82e46eb is already in progress\")\n2025-11-30 05:55:44,301 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - INFO - Finished running testcase. Child info at exit:\n    <pexpect.pty_spawn.spawn object at 0x7984facd5e80>\n    command: /usr/bin/docker\n    args: [b'/usr/bin/docker', b'run', b'--name', b'tester_596ed0d8c4bb437c86f2011b99b084c9', b'-i', b'-t', b'--rm', b'--init', b'-h', b'osntesting', b'-v', b'/tmp/tmpxfd8hguh:/app', b'-w', b'/app', b'shell_tester:latest', b'/app/shell.out']\n    buffer (last 100 chars): ''\n    before (last 100 chars): ''\n    after: '<osnuser@osntesting:~> '\n    match: <re.Match object; span=(0, 23), match='<osnuser@osntesting:~> '>\n    match_index: 0\n    exitstatus: None\n    flag_eof: False\n    pid: 20846\n    child_fd: -1\n    closed: True\n    timeout: 2.0\n    delimiter: <class 'pexpect.exceptions.EOF'>\n    logfile: <tester.FlexibleIO object at 0x798518643a00>\n    logfile_read: None\n    logfile_send: None\n    maxread: 2000\n    ignorecase: False\n    searchwindowsize: None\n    delaybeforesend: 0.05\n    delayafterclose: 0.1\n    delayafterterminate: 0.1\n2025-11-30 05:55:44,302 - tester.4c297fb0-77d2-4fe1-aa7f-a079d8c6cc73 - INFO - Cleaned up temp_dir: /tmp/tmpxfd8hguh\n"
+}
