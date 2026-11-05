@@ -1,155 +1,86 @@
+# Advanced OS Kernel, POSIX Shell & Reliable Networking
 
+Systems-programming work spanning an xv6 kernel, a Unix-like shell, and a reliable transport protocol built over UDP.
 
+## What this repository demonstrates
 
-shell:-
-Implemented a custom reveal builtin to list files in the current directory (similar to ls).
+- **Kernel scheduling:** FCFS, CFS, and round-robin policies selected at build time.
+- **Virtual memory:** demand paging, lazy allocation, and FIFO page replacement in xv6.
+- **POSIX shell behavior:** parsing, pipelines, redirection, background jobs, history, built-ins, and process control.
+- **Reliable UDP:** connection setup/teardown, sliding-window delivery, cumulative acknowledgements, flow control, retransmission, and configurable packet-loss simulation.
+- **Systems engineering:** low-level memory ownership, process synchronization, timer-driven preemption, socket programming, and observability through structured logs.
 
-Used opendir() and readdir() from <dirent.h> to iterate through directory entries.
+## xv6 kernel extensions
 
-Added option to hide/show hidden files (. and ..) based on conditions.
+The `xv6/` directory contains the kernel modifications and the accompanying report/patch artifacts.
 
-Implemented dynamic memory allocation for storing file names:
+### Scheduler design
 
-Used malloc() and realloc() to handle variable number of files.
+The scheduler stores per-process metadata such as creation time, niceness, weight, virtual runtime, and slice boundaries. Build-time flags select the policy:
 
-Stored each file name with a safe strdup() (custom wrapper strdup_safe).
-
-After collecting file names, applied ASCII lexicographic sorting:
-
-Used qsort() from <stdlib.h>.
-
-Defined a custom compare function cmp() that calls strcmp() on file names.
-
-Supported two display modes:
-
-Long line mode → each file printed on a new line.
-
-Compact mode → files printed in a single line, separated by spaces.
-
-Ensured proper memory cleanup after usage:
-
-Freed every string allocated for file names.
-
-Freed the overall names[] array at the end.
-
-Added error handling for directory access and allocation failures.
-
-
-
-
-
-
-neyworking:-
-
-Connection Management
-
-3-way handshake for establishing connections
-
-4-way handshake for graceful termination
-
- Reliable Data Transfer
-
-Data broken into 1024-byte segments
-
-Sliding window protocol for multiple in-flight packets
-
-Cumulative ACKs to improve efficiency
-
-Timeout + retransmission for lost packets
-
-Flow Control
-
-Receiver advertises available buffer space (window_size)
-
-Sender respects receiver’s advertised window
-
-Logging (Debug Mode)
-
-Enable verbose logging by setting:
-
-export RUDP_LOG=1
-
-
-Logs are saved to:
-
-client_log.txt
-
-server_log.txt
-
-Example log entry:
-
-[2025-09-11 21:10:15.123456] [LOG] SND DATA SEQ=1025 LEN=1024
-
-Packet Loss Simulation
-
-Test retransmission logic by adding a loss_rate (e.g., 0.2 = 20% packets dropped).
-
-xv6:-
-
-Custom Scheduler Implementation:
-Added multi-policy scheduler in kernel/proc.c with support for FCFS and CFS, selected by compile-time flags.
-
-Process Fields Extended:
-Added fields to struct proc in kernel/proc.h for scheduling metadata including ctime, nice, weight, vruntime, runtime_slice_start, and slice_end_tick.
-
-CFS Scheduler Logic:
-Implemented dynamic time slice calculation, vruntime tracking, and process selection based on minimal virtual runtime.
-
-FCFS Scheduler Logic:
-Implemented earliest creation time based scheduling.
-
-Timer Interrupt Modifications (if applicable):
-(If implemented) Modified timer interrupt in kernel/trap.c for enforcing preemption based on assigned time slices.
-
-Makefile Updates:
-Added compile flags -DFCFS and -DCFS based on SCHEDULER variable to build corresponding scheduler code.
-
-
-
-Build xv6 with a chosen scheduler:
-
-For FCFS scheduler:
-
-text
+```bash
+cd xv6
 make clean
 make qemu SCHEDULER=FCFS
-For CFS scheduler:
-
-text
 make clean
 make qemu SCHEDULER=CFS
-For Default round-robin:
-
-text
 make clean
-make qemu
+make qemu                 # default round-robin
+```
 
+- **FCFS** chooses the runnable process with the earliest creation time.
+- **CFS** chooses the runnable process with the smallest virtual runtime and computes slices from the runnable-process set.
+- Timer handling and process metadata work together to enforce preemption and preserve fairness.
 
+### Virtual-memory work
 
-Boot xv6 in QEMU:
+The kernel changes cover lazy page allocation and demand paging so address-space growth can be deferred until first access. FIFO replacement tracks page residency and evicts the oldest eligible page when physical memory pressure requires it.
 
-The kernel boots, and you will see shell prompt $.
+## POSIX shell
 
+The `shell/` implementation is split into parser, execution, built-in, history, job-control, prompt, and utility modules. It supports:
 
-Custom Multi-Policy Scheduler:
-Implemented a scheduler function supporting FCFS, CFS, and default round-robin selected via SCHEDULER macro during build.
+- command parsing with quoting and expansion-aware tokenization;
+- pipelines and input/output redirection;
+- foreground/background execution and job management;
+- command history and built-ins;
+- a custom `reveal` command implemented with `opendir()`/`readdir()`, dynamic allocation, `qsort()`, hidden-file filtering, long output, and compact output.
 
-Extended Process Structure:
-Added fields ctime, nice, weight, vruntime, runtime_slice_start, slice_end_tick for advanced scheduling metadata.
+The shell is designed around explicit allocation and cleanup paths so directory listings and command structures do not leak memory on normal or error exits.
 
-CFS Details:
+## Reliable UDP transport
 
-Dynamic time slice calculation based on runnable process count.
+The `networking/` directory implements a reliable data-transfer layer over UDP:
 
-Process selection by minimal virtual runtime to ensure fairness.
+1. Establish a logical connection with a three-way handshake.
+2. Segment payloads into 1024-byte packets.
+3. Keep multiple packets in flight with a sliding window.
+4. Use cumulative acknowledgements and an advertised receive window for flow control.
+5. Detect loss through timeouts and retransmit outstanding packets.
+6. Close cleanly with a four-way termination handshake.
 
-Virtual runtime normalization to prevent overflow.
+Enable diagnostics with:
 
-FCFS Details:
-Scheduling process with the earliest creation time first.
+```bash
+export RUDP_LOG=1
+```
 
-Timer Interrupt Changes:
-(If implemented) Modified timer interrupt handler to enforce preemption based on time slice expiration.
+The client and server write timestamped protocol events to `client_log.txt` and `server_log.txt`. A configurable `loss_rate` makes retransmission and recovery behavior reproducible during testing.
 
-Makefile Updates:
-Added flags -DFCFS or -DCFS to compile respective schedulers based on the SCHEDULER environment variable.
+## Build and test
+
+```bash
+# Shell
+cd shell
+make
+
+# Reliable UDP
+cd ../networking
+make
+```
+
+For xv6, use the QEMU commands above. Keep generated binaries, logs, and emulator artifacts out of commits; the source, patch, and report files are the reproducible project artifacts.
+
+## Skills demonstrated
+
+`C` · `xv6` · `POSIX` · `pthreads` · `system calls` · `process scheduling` · `virtual memory` · `TCP/UDP sockets` · `QEMU` · `Make`
